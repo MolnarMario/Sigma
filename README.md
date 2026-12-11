@@ -7,9 +7,17 @@ prezențe cu consum automat, fișe interactive cu LaTeX, evenimente și notific�
 
 **Stack:** React + Vite + TypeScript + Tailwind · Supabase (Postgres, Auth, RLS) · KaTeX · Vercel
 
+## 🌐 Live: **https://sigma-bay-omega.vercel.app**
+
+Totul e deja configurat: Supabase `sigma` (Frankfurt, ref `eveuprlintfxqnczurrx`) cu migrațiile, seed-ul și
+conturile demo, plus proiectul Vercel `sigma` legat de acest repo.
+
+**Pentru un coleg nou din echipă:** `npm install`, apoi `npx vercel link --project sigma` și
+`npx vercel env pull .env.local`, apoi `npm run dev`. Gata, lucrează pe aceeași bază de date.
+
 ---
 
-## Pornire rapidă (≈10 minute)
+## Pornire de la zero (alt proiect Supabase, ≈10 minute)
 
 ### 1. Supabase
 1. Creați un proiect gratuit pe [supabase.com](https://supabase.com) (regiune: Frankfurt, `eu-central-1`).
