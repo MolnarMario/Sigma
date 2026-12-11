@@ -1,0 +1,147 @@
+# Σigma
+
+> Suma tuturor problemelor administrative, rezolvată.
+
+Platformă de gestiune educațională pentru **Mate Interactiva** (Code & Cookies 2026): grupe, abonamente,
+prezențe cu consum automat, fișe interactive cu LaTeX, evenimente și notificări WhatsApp pentru părinți.
+
+**Stack:** React + Vite + TypeScript + Tailwind · Supabase (Postgres, Auth, RLS) · KaTeX · Vercel
+
+## 🌐 Live: **https://sigma-bay-omega.vercel.app**
+
+Totul e deja configurat: Supabase `sigma` (Frankfurt, ref `eveuprlintfxqnczurrx`) cu migrațiile, seed-ul și
+conturile demo, plus proiectul Vercel `sigma` legat de acest repo.
+
+**Pentru un coleg nou din echipă:** `npm install`, apoi `npx vercel link --project sigma` și
+`npx vercel env pull .env.local`, apoi `npm run dev`. Gata, lucrează pe aceeași bază de date.
+
+---
+
+## Pornire de la zero (alt proiect Supabase, ≈10 minute)
+
+### 1. Supabase
+1. Creați un proiect gratuit pe [supabase.com](https://supabase.com) (regiune: Frankfurt, `eu-central-1`).
+2. **Authentication → Sign In / Providers → Email**: dezactivați *Confirm email* (pentru demo).
+3. Rulați SQL-ul, în ordine. Alegeți **una** dintre variante:
+   - **Fără CLI:** `npm run db:bundle`, deschideți `supabase/_bundle.sql`, copiați tot în
+     **SQL Editor → New query → Run**.
+   - **Cu CLI:** `npx supabase link --project-ref <ref>`, apoi `npx supabase db push`, apoi rulați
+     `supabase/seed.sql` în SQL Editor.
+
+### 2. Local
+```bash
+npm install
+cp .env.example .env.local      # completați URL + cheile din Project Settings → API Keys
+npm run demo:users              # creează conturile demo (parola: sigma2026)
+npm run dev                     # http://localhost:5173
+```
+Pagina principală trebuie să arate „✓ Conectat. Fișa demo «Fracții – recapitulare»…”.
+
+### 3. Vercel
+1. [vercel.com/new](https://vercel.com/new), apoi importați repo-ul de GitHub (Vercel detectează singur Vite).
+2. **Environment Variables:** `VITE_SUPABASE_URL` și `VITE_SUPABASE_PUBLISHABLE_KEY` (doar astea două!).
+3. Deploy. De acum, fiecare push pe `main` se publică automat, iar fiecare PR primește un link de preview.
+4. În Supabase → **Authentication → URL Configuration**, puneți domeniul Vercel la *Site URL*.
+
+---
+
+## Conturi demo
+
+| Email | Rol | Vede |
+|---|---|---|
+| `admin@sigma.demo` | Admin | tot |
+| `prof.ionescu@sigma.demo` | Profesor | Clasa a V-a – grupa 1, Clasa a VIII-a – pregătire EN |
+| `prof.marin@sigma.demo` | Profesor | Clasa a VI-a – grupa 1 |
+| `parinte.popescu@sigma.demo` | Părinte | Ana (V) și Matei (VIII) |
+| `parinte.dumitru@sigma.demo` | Părinte | Sofia (V), abonament neachitat |
+| `parinte.stan@sigma.demo` | Părinte | David (VI) și Teodora (VIII) |
+| `parinte.georgescu@sigma.demo` | Părinte | Irina (V) și Luca (VI), abonament expirat |
+
+Parola: `sigma2026`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia`, `/fisa/demo-irina` (rezolvată deja).
+
+> Pentru demo-ul live cu WhatsApp, puneți numerele voastre reale la `phone` în tabelul `profiles`.
+
+---
+
+## Cum funcționează (deciziile importante)
+
+**Securitatea stă în baza de date (RLS).** Fiecare tabel are politici care spun cine ce vede
+(`supabase/migrations/…_rls.sql`). Frontend-ul folosește doar cheia publică; chiar dacă cineva modifică
+JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot nu poate citi alt copil.
+
+**Conturile se leagă singure.** Adminul creează profilul (email + rol). Când persoana își face cont cu acel
+email, trigger-ul `handle_new_auth_user` îl leagă de profil. Nimeni nu își poate alege singur rolul, iar un
+email necunoscut rămâne fără acces.
+
+**Consumul abonamentului e un trigger** (`attendance_consume`). Profesorul inserează în `attendance`
+`{session_id, child_id, status}` și atât. Baza de date:
+- la „prezent” consumă o ședință (abonamentul specific grupei are prioritate, apoi cel mai vechi);
+- la „prezent → absent” sau la ștergere restituie ședința;
+- când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel.
+
+**Fișele se rezolvă fără cont.** La atribuire, fiecare copil primește un link unic `/fisa/<token>`, trimis
+părintelui. Copilul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
+răspuns nu ajung niciodată în browser**. Punctaj: corect din prima = 100%, corect după indiciu = 50%,
+după a doua greșeală se arată soluția.
+
+**Notificările merg printr-un outbox.** Triggerele scriu în `notifications`. Aplicația le afișează și le
+„trimite” cu un link `wa.me` (vezi `src/lib/whatsapp.ts`). Trecerea la WhatsApp Cloud API ar schimba doar
+cine golește outbox-ul.
+
+## Folosire din frontend
+
+```ts
+import { supabase } from './lib/supabase'
+
+// profesorul marchează prezența (consumul se face singur)
+const { data: s } = await supabase.from('sessions')
+  .upsert({ group_id, held_on: today }, { onConflict: 'group_id,held_on' }).select().single()
+await supabase.from('attendance').upsert({ session_id: s.id, child_id, status: 'prezent' })
+
+// dashboard admin
+const { data } = await supabase.from('v_admin_dashboard').select().single()
+
+// copilul rezolvă o fișă
+await supabase.rpc('fisa_check', { p_token, p_item: itemId, p_answer: { value: '5/6' } })
+```
+
+Tipurile sunt în `src/lib/types.ts`. Formulele se randează cu `<Tex>{'$\\dfrac{1}{2}$'}</Tex>`.
+
+## Scripturi
+
+| Comandă | Ce face |
+|---|---|
+| `npm run dev` | server local |
+| `npm run build` | build de producție |
+| `npm run test:db` | rulează migrațiile + seed pe un Postgres în memorie (PGlite) și verifică ~60 de reguli: consum, fișe, acces pe roluri. Rulați-l după orice modificare de SQL! |
+| `npm run db:bundle` | un singur fișier SQL pentru SQL Editor |
+| `npm run demo:users` | creează conturile demo în Supabase |
+
+## Structură
+
+```
+supabase/
+  migrations/
+    …0001_schema.sql   tabele, tipuri, view-uri (v_subscriptions, v_admin_dashboard, v_submissions)
+    …0002_logic.sql    helperi rol, legare conturi, consum abonamente, notificări
+    …0003_rls.sql      politicile de acces
+    …0004_fise.sql     corectare fișe (fisa_get / fisa_check / fisa_submit)
+  seed.sql             date fictive relative la data curentă
+  tests/db.test.mjs    teste
+src/
+  lib/supabase.ts      clientul
+  lib/types.ts         tipurile de domeniu
+  lib/whatsapp.ts      link-uri wa.me
+  components/Tex.tsx   text + LaTeX
+  pages/               o pagină per zonă (admin / profesor / părinte / fișă)
+```
+
+## Faze
+
+- [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
+- [ ] **1. Fundația:** login, rutare pe rol, layout
+- [ ] **2. Admin:** CRUD copii/părinți/profesori/grupe/abonamente/evenimente, dashboard
+- [ ] **3. Profesor:** prezență rapidă, feedback
+- [ ] **4. Părinte:** situație copil, confirmare evenimente
+- [ ] **5. Fișe interactive:** editor, rezolvare, scoruri
+- [ ] **6. Notificări + finisare:** outbox WhatsApp, scriptul demo-ului
