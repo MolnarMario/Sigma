@@ -132,8 +132,12 @@ src/
   lib/supabase.ts      clientul
   lib/types.ts         tipurile de domeniu
   lib/whatsapp.ts      link-uri wa.me
-  components/Tex.tsx   text + LaTeX
-  pages/               o pagină per zonă (admin / profesor / părinte / fișă)
+  lib/auth.ts          useAuth(), ROLE_HOME, erori de login în română
+  lib/query.ts         useQuery / useMutation peste Supabase
+  lib/toast.ts         useToast()
+  components/ui.tsx    Button, Card, Table, Modal, Badge, EmptyState, Input… (folosiți-le peste tot)
+  components/          AuthProvider, RequireRole, RoleLayout, Tex (text + LaTeX)
+  pages/<rol>/<Rol>Area.tsx   meniul și subrutele fiecărei zone; aici adăugați paginile
 ```
 
 ## Faze
@@ -141,7 +145,7 @@ src/
 Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[docs/FAZE.md](docs/FAZE.md)**
 
 - [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
-- [ ] **1. Fundația:** login, rutare pe rol, layout
+- [x] **1. Fundația:** login, rutare pe rol, layout, componente comune
 - [ ] **2. Admin:** CRUD copii/părinți/profesori/grupe/abonamente/evenimente, dashboard
 - [ ] **3. Profesor:** prezență rapidă, feedback
 - [ ] **4. Părinte:** situație copil, confirmare evenimente

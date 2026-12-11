@@ -1,9 +1,41 @@
-import { Link, Route, Routes } from 'react-router-dom'
-import Home from './pages/Home'
+import { lazy, Suspense } from 'react'
+import { Link, Outlet, Route, Routes } from 'react-router-dom'
+import { FullScreenLoading, RequireRole } from './components/RequireRole'
+import { ROLE_HOME, useAuth } from './lib/auth'
+import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 
-// Hartă de rute. Fiecare placeholder spune în ce fază se construiește pagina.
+// fiecare zonă se descarcă doar când e deschisă (un părinte nu încarcă tot modulul admin)
+const Home = lazy(() => import('./pages/Home')) // conține KaTeX, care e mare
+const AdminArea = lazy(() => import('./pages/admin/AdminArea'))
+const ProfesorArea = lazy(() => import('./pages/profesor/ProfesorArea'))
+const ParinteArea = lazy(() => import('./pages/parinte/ParinteArea'))
+
+// Harta rutelor. Fiecare zonă logată își definește subrutele și meniul în pages/<rol>/<Rol>Area.tsx,
+// ca fazele 2–5 să se poată lucra în paralel fără conflicte în acest fișier.
 export default function App() {
+  return (
+    <Suspense fallback={<FullScreenLoading />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+
+        <Route path="/admin/*" element={<RequireRole role="admin"><AdminArea /></RequireRole>} />
+        <Route path="/profesor/*" element={<RequireRole role="profesor"><ProfesorArea /></RequireRole>} />
+        <Route path="/parinte/*" element={<RequireRole role="parinte"><ParinteArea /></RequireRole>} />
+
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Home />} />
+          {/* fără cont: copilul deschide link-ul primit de părinte */}
+          <Route path="/fisa/:token" element={<Placeholder title="Rezolvare fișă" phase={5} />} />
+          <Route path="*" element={<Placeholder title="Pagina nu există" />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}
+
+function PublicLayout() {
+  const { session, profile } = useAuth()
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white">
@@ -12,22 +44,20 @@ export default function App() {
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">Σ</span>
             Sigma
           </Link>
-          <Link to="/login" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-            Intră în cont
-          </Link>
+          {session && profile ? (
+            <Link to={ROLE_HOME[profile.role]} className="text-sm font-medium text-brand-600 hover:text-brand-700">
+              Panoul meu →
+            </Link>
+          ) : (
+            <Link to="/login" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+              Intră în cont
+            </Link>
+          )}
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Placeholder title="Autentificare" phase={1} />} />
-          <Route path="/admin/*" element={<Placeholder title="Panou admin" phase={2} />} />
-          <Route path="/profesor/*" element={<Placeholder title="Panou profesor" phase={3} />} />
-          <Route path="/parinte/*" element={<Placeholder title="Panou părinte" phase={4} />} />
-          <Route path="/fisa/:token" element={<Placeholder title="Rezolvare fișă" phase={5} />} />
-          <Route path="*" element={<Placeholder title="Pagina nu există" />} />
-        </Routes>
+        <Outlet />
       </main>
 
       <footer className="py-6 text-center text-xs text-slate-400">
