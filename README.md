@@ -138,6 +138,8 @@ src/
 
 ## Faze
 
+Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[docs/FAZE.md](docs/FAZE.md)**
+
 - [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
 - [ ] **1. Fundația:** login, rutare pe rol, layout
 - [ ] **2. Admin:** CRUD copii/părinți/profesori/grupe/abonamente/evenimente, dashboard
