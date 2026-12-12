@@ -21,4 +21,7 @@ body,
 
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
+  padding-bottom: var(--math-space, 0px);
 }
+
+html { scroll-padding-bottom: var(--math-space, 0px); }

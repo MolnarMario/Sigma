@@ -214,6 +214,23 @@ await as(null, async () => {
   check('greșit la prima → indiciu, fără soluție', r1.correct === false && r1.hint && !r1.solution, JSON.stringify(r1));
   const r2 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000001', '{"value":"5/6"}') r`))[0].r;
   check('corect a doua oară → jumătate de punctaj + soluție', r2.correct && Number(r2.earned) === 1 && r2.solution, JSON.stringify(r2));
+  for (const [typed, keyboard] of [
+    ['x\\leq y', 'x\\le y'], ['x\\geq 3', 'x\\ge 3'], ['x\\neq 2', 'x\\ne 2'], ['2\\div 3', '2/3'],
+  ]) {
+    const [result] = await q("select check_item_answer('completare', $1, $2) ok",
+      [JSON.stringify({ accepted: [typed] }), JSON.stringify({ value: keyboard })]);
+    check('completare: ' + typed + ' = ' + keyboard, result.ok);
+  }
+  const [distinct] = await q('select completion_text($1) <> completion_text($2) ok', ['\\divergence', '/ergence']);
+  check('completare: păstrează comenzile mai lungi', distinct.ok);
+
+  const latex = (await q(String.raw`select
+    check_item_answer('completare', '{"accepted":["2/3"]}', '{"value":"\\frac{2}{3}"}') fraction,
+    check_item_answer('completare', '{"accepted":["$\\dfrac{2}{3}$"]}', '{"value":"2 / 3"}') reverse,
+    check_item_answer('completare', '{"accepted":["2/3"]}', '{"value":"\\frac{4}{6}"}') unsimplified,
+    check_item_answer('completare', '{"accepted":["x^2"]}', '{"value":"x^{2}"}') power`))[0];
+  check('completare: MathLive / LaTeX', latex.fraction && latex.reverse && latex.power && !latex.unsimplified);
+
   const r3 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000004', '{"value":"2 / 3"}') r`))[0].r;
   check('completare: „2 / 3” acceptat', r3.correct === true);
   const r4 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000002', '{"index":"abc"}') r`))[0].r;
@@ -247,6 +264,40 @@ await as(null, async () => {
 });
 await as('admin@sigma.demo', async () => {
   check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+});
+
+// Single and multiple choice questions use the same worksheet and scoring RPCs.
+const choiceId = '61000000-0000-0000-0000-000000000002';
+const updateChoice = (options, answer) => q(
+  'update worksheet_items set options=$1, answer=$2 where id=$3 returning id',
+  [JSON.stringify(options), JSON.stringify(answer), choiceId]);
+const five = ['A', 'B', 'C', 'D', 'E'];
+await as('prof.ionescu@sigma.demo', async () => {
+  check('grilă: acceptă cinci variante', (await updateChoice(five, { indices: [1, 4] })).length === 1);
+  check('grilă: maximum cinci variante', await fails(() => updateChoice([...five, 'F'], { index: 0 })));
+  for (const key of [{ indices: [1] }, { indices: [1, 1] }, { indices: [1, 5] }, { index: 5 }, { index: 0, indices: [1, 2] }]) {
+    check('grilă: respinge cheia ' + JSON.stringify(key), await fails(() => updateChoice(five, key)));
+  }
+  check('completare: maximum cinci răspunsuri', await fails(() =>
+    q("update worksheet_items set answer=$1 where kind='completare'", [JSON.stringify({ accepted: [...five, 'F'] })])));
+});
+await as(null, async () => {
+  const readChoice = async () => (await q("select fisa_get('demo-sofia') f"))[0].f.items.find(i => i.id === choiceId);
+  const item = await readChoice();
+  check('elevul vede modul multiplu fără cheie', item.multiple && !('answer' in item) && !('indices' in item));
+  const attempt = async indices => (await q("select fisa_check('demo-sofia', $1, $2) r",
+    [choiceId, JSON.stringify({ indices })]))[0].r;
+  check('grilă: o opțiune greșită în plus', !(await attempt([1, 2, 4])).correct);
+  check('grilă: selecția se păstrează la reluare', (await readChoice()).state.answer.indices.join() === '1,2,4');
+  const retry = await attempt([4, 1]);
+  check('grilă: ordine liberă și jumătate de punctaj la reîncercare', retry.correct && retry.earned === 0.5);
+  for (const indices of [[1], [1, 1], [1, 4, 4], []]) {
+    const [result] = await q("select check_item_answer('grila', $1, $2) ok",
+      [JSON.stringify({ indices: [1, 4] }), JSON.stringify({ indices })]);
+    check('grilă: respinge selecția ' + JSON.stringify(indices), result.ok === false);
+  }
+  const [single] = await q("select check_item_answer('grila', $1, $1) ok", [JSON.stringify({ index: 2 })]);
+  check('grilă: compatibilitate cu selecția unică', single.ok);
 });
 
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');

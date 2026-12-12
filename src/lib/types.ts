@@ -134,6 +134,7 @@ export interface Worksheet {
 export type AnswerKey =
   | { value: number; tolerance?: number } // numeric
   | { index: number } // grila
+  | { indices: number[] } // grila cu selecție multiplă
   | { value: boolean } // adevarat_fals
   | { accepted: string[] } // completare
 
@@ -204,6 +205,7 @@ export interface AdminDashboard {
 export type GivenAnswer =
   | { value: string } // numeric ("5/6", "0,83") sau completare
   | { index: number } // grila
+  | { indices: number[] } // grila cu selecție multiplă
   | { value: boolean } // adevarat_fals
 
 export interface ItemState {
@@ -215,6 +217,7 @@ export interface ItemState {
 }
 
 export interface FisaItem {
+  multiple: boolean
   id: Uuid
   position: number
   kind: ItemKind
