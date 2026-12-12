@@ -118,7 +118,7 @@ export function StatCard({
 // ── Page header ─────────────────────────────────────────────────────
 export function PageHeader({ title, subtitle, actions }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="sigma-page-header mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
         {subtitle && <p className="mt-1 text-slate-500">{subtitle}</p>}
@@ -303,7 +303,7 @@ export function Spinner({ className = 'size-6' }: { className?: string }) {
 /** Spinner centrat, pentru o pagină sau un card care se încarcă. */
 export function Loading({ label = 'Se încarcă…' }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center justify-center gap-3 py-12 text-slate-500">
+    <div role="status" className="sigma-page-state flex items-center justify-center gap-3 py-12 text-slate-500">
       <Spinner className="size-5 text-brand-600" />
       <span className="text-sm">{label}</span>
     </div>
@@ -322,7 +322,7 @@ export function EmptyState({
   action?: ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center px-4 py-10 text-center">
+    <div className="sigma-page-state flex flex-col items-center px-4 py-10 text-center">
       <div className="grid size-12 place-items-center rounded-full bg-brand-50 text-xl text-brand-600">{icon}</div>
       <p className="mt-3 font-medium text-slate-800">{title}</p>
       {description && <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>}

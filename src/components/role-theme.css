@@ -51,13 +51,29 @@
   color:var(--accent); background:var(--active); box-shadow:inset 0 0 0 1px var(--line);
 }
 [data-palette] header nav a[aria-current="page"] {color:var(--accent); border-color:var(--dot)}
-[data-palette] main h1 {color:var(--ink)}
-[data-palette] main h1+p {color:color-mix(in srgb,var(--ink) 44%, #475569)}
-[data-palette="admin"] main h1+p, [data-palette="admin"] main > a, [data-palette="admin"] main .mb-6 a {color:#ebfff6}
-[data-palette="admin"] main > .flex.items-center.justify-center {color:white}
 
-[data-palette="admin"] main .mb-6 button.bg-brand-600 {
-  border:1px solid #ffffffa6;
+/* La tipărire și în modul de contrast forțat, fundalul decorativ este ascuns. */
+@media screen and (forced-colors: none) {
+  [data-palette] main .sigma-page-header h1 {
+    color:var(--ink);
+  }
+  [data-palette] main .sigma-page-header h1 + p {
+    color:color-mix(in srgb,var(--ink) 44%, #475569);
+  }
+  [data-palette="admin"] main .sigma-page-header h1 + p,
+  [data-palette="admin"] main .sigma-page-header a,
+  [data-palette="admin"] main > a {
+    color:#ebfff6;
+  }
+  [data-palette="admin"] main .sigma-page-header button.bg-brand-600 {
+    border:1px solid #ffffffa6;
+  }
+
+  /* Mesajele din carduri și dialoguri au deja un fundal alb. */
+  [data-palette="admin"] main .sigma-page-state:not(.bg-white *) {
+    background-color:white;
+    border-radius:1rem;
+  }
 }
 @media (max-width:47.999rem) {
   .sigma-symbol {width:27px;height:27px}
