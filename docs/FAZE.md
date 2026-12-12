@@ -335,7 +335,8 @@ deschide WhatsApp cu mesajul deja scris și apasă „Trimite” acolo.
 - [ ] **Export Excel** pentru prezențe și plăți (SheetJS, din admin)
 - [ ] **Fișe cu numere aleatorii**: același exercițiu, alte numere pentru fiecare elev
 - [ ] **Bibliotecă de fișe pe capitole**, cu filtre și „duplică fișa”
-- [ ] **Notificări pe email** ca rezervă (Resend + o funcție serverless)
+- [ ] **Notificări pe email** ca rezervă (Resend sau Brevo + o funcție serverless). Analiză:
+      [NOTIFICARI-EMAIL-BREVO.md](NOTIFICARI-EMAIL-BREVO.md)
 - [ ] **Exerciții vizuale**: grafice și geometrie interactivă (JSXGraph sau GeoGebra embed)
 - [ ] **Plată online** a abonamentelor (Stripe Checkout în modul test)
 
