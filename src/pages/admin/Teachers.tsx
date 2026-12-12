@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Select, Table } from '../../components/ui'
+import { Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Select, Table } from '../../components/ui'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Group, Profile } from '../../lib/types'
 import { linkStyle, value } from './admin'
+import { AccountCell, AccountDialog } from './Accounts'
 import { Editor, ProfileEditor } from './Forms'
 
 export default function Teachers() {
   const [dialog, setDialog] = useState<'new' | Profile | null>(null)
+  const [account, setAccount] = useState<Profile | null>(null)
   const teachers = useQuery(() => supabase.from('profiles').select('*').eq('role', 'profesor')
     .order('full_name').overrideTypes<Profile[], { merge: false }>(), [])
   const groups = useQuery(() => supabase.from('groups').select('*').order('name')
@@ -17,7 +19,8 @@ export default function Teachers() {
   const available = groups.data?.filter(g => !g.teacher_id) ?? []
   return (
     <>
-      <PageHeader title="Profesori" subtitle="Poți schimba profesorul unei grupe din pagina Grupe."
+      <PageHeader title="Profesori"
+        subtitle="Contul se creează odată cu profilul; parola o trimiți tu pe WhatsApp. Profesorul unei grupe se schimbă din pagina Grupe."
         actions={<Button onClick={() => setDialog('new')}>+ Profesor nou</Button>} />
       <Card padded={false}>
         {teachers.error ? <ErrorBox message={teachers.error} onRetry={teachers.refetch} /> :
@@ -29,8 +32,7 @@ export default function Teachers() {
               <p className="text-slate-500">{p.email}</p>
               {p.phone}
             </> },
-            { key: 'account', header: 'Cont', render: p => p.user_id
-              ? <Badge tone="green">Asociat</Badge> : <Badge>În așteptare</Badge> },
+            { key: 'account', header: 'Cont', render: p => <AccountCell person={p} onManage={() => setAccount(p)} /> },
             { key: 'groups', header: 'Grupe atribuite', render: p => {
               const assigned = groups.data!.filter(g => g.teacher_id === p.id)
               return assigned.length ? assigned.map(g =>
@@ -42,7 +44,7 @@ export default function Teachers() {
           ]} />}
       </Card>
       {dialog === 'new' ? <ProfileEditor role="profesor" onClose={close}
-        onSaved={() => { close(); void teachers.refetch() }} /> : dialog &&
+        onSaved={() => { close(); void teachers.refetch(); void groups.refetch() }} /> : dialog &&
         <Editor title={'Atribuie grupă · ' + dialog.full_name} onClose={close} success="Grupă atribuită"
           onSaved={() => { close(); void groups.refetch() }}
           save={form => supabase.from('groups').update({ teacher_id: dialog.id })
@@ -52,6 +54,8 @@ export default function Teachers() {
             {available.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </Select>
         </Editor>}
+      {account && <AccountDialog person={account} onClose={() => setAccount(null)}
+        onDone={() => { setAccount(null); void teachers.refetch() }} />}
     </>
   )
 }

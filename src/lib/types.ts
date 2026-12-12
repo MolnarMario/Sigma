@@ -202,7 +202,7 @@ export interface AdminDashboard {
 
 // ── Fișe: ce întorc funcțiile fisa_* (supabase/migrations/0004) ──
 
-/** Ce trimite copilul la fisa_check, pe tip de exercițiu. */
+/** Ce trimite elevul la fisa_check, pe tip de exercițiu. */
 export type GivenAnswer =
   | { value: string } // numeric ("5/6", "0,83") sau completare
   | { index: number } // grila

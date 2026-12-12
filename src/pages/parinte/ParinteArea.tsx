@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router-dom'
 import { RoleLayout, type NavItem } from '../../components/RoleLayout'
 import Placeholder from '../Placeholder'
+import { useAuth } from '../../lib/auth'
+import Students from './Students'
+import { Events, Notifications } from './Invitations'
 
 // Zona /parinte/*. Faza 4.
 const NAV: NavItem[] = [
@@ -10,13 +13,14 @@ const NAV: NavItem[] = [
 ]
 
 export default function ParinteArea() {
+  const { profile } = useAuth()
   return (
     <RoleLayout nav={NAV}>
-      <Routes>
-        <Route index element={<Placeholder title="Copiii mei" phase={4} />} />
-        <Route path="evenimente" element={<Placeholder title="Evenimente" phase={4} />} />
-        <Route path="evenimente/:id" element={<Placeholder title="Eveniment" phase={4} />} />
-        <Route path="notificari" element={<Placeholder title="Notificări" phase={4} />} />
+      <Routes key={profile?.id}>
+        <Route index element={<Students />} />
+        <Route path="evenimente" element={<Events />} />
+        <Route path="evenimente/:id" element={<Events />} />
+        <Route path="notificari" element={<Notifications />} />
         <Route path="*" element={<Placeholder title="Pagina nu există" backTo="/parinte" />} />
       </Routes>
     </RoleLayout>

@@ -4,12 +4,13 @@ import { Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, Select,
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
-import type { Child, SubscriptionView } from '../../lib/types'
-import { date, grades, linkStyle, money, remaining, today, value } from './admin'
+import type { Child, Group, SubscriptionView } from '../../lib/types'
+import { byGrade, date, grades, linkStyle, money, remaining, today, value } from './admin'
 import { Editor, type EditorProps } from './Forms'
 
 type Row = SubscriptionView & { children: { full_name: string }; groups: { name: string } | null }
-type Member = Pick<Child, 'id' | 'full_name' | 'grade'> & { group_members: { groups: { id: string; name: string } }[] }
+type Member = Pick<Child, 'id' | 'full_name' | 'grade'> & { group_members: { group_id: string }[] }
+type GroupOption = Pick<Group, 'id' | 'name' | 'grade'>
 
 export default function Subscriptions() {
   return <SubscriptionList />
@@ -31,8 +32,8 @@ export function SubscriptionList({ childId }: { childId?: string }) {
       <Card padded={false} title={childId && 'Abonamente'} actions={childId && actions} className="min-w-0">
         {error ? <ErrorBox message={error} onRetry={refetch} /> : !data ? <Loading /> :
           <Table stackOnNarrow rows={data} rowKey={s => s.id} empty={<EmptyState title="Niciun abonament încă" />} columns={[
-            { key: 'name', header: childId ? 'Grupă' : 'Copil / grupă', render: s => <>
-              {!childId && <Link className={linkStyle} to={'/admin/copii/' + s.child_id}>{s.children.full_name}</Link>}
+            { key: 'name', header: childId ? 'Grupă' : 'Elev / grupă', render: s => <>
+              {!childId && <Link className={linkStyle} to={'/admin/elevi/' + s.child_id}>{s.children.full_name}</Link>}
               <p className="text-slate-500">{s.groups?.name ?? 'Orice grupă'}</p>
             </> },
             { key: 'kind', header: 'Abonament', render: s => <>
@@ -82,32 +83,64 @@ function Payment({ subscription: s, refresh }: { subscription: Row; refresh: () 
 
 function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: string }) {
   const [child, setChild] = useState(childId ?? '')
+  const [picked, setPicked] = useState<{ child: string; group: string } | null>(null)
   const [kind, setKind] = useState('sedinte')
   const [start, setStart] = useState(today)
   const { data, error, refetch } = useQuery(() => {
-    const query = supabase.from('children').select('id, full_name, grade, group_members(groups(id, name))').order('full_name')
+    const query = supabase.from('children').select('id, full_name, grade, group_members(group_id)').order('full_name')
     if (childId) query.eq('id', childId)
     return query.overrideTypes<Member[], { merge: false }>()
   }, [childId])
+  const groups = useQuery(() => supabase.from('groups').select('id, name, grade').eq('active', true)
+    .overrideTypes<GroupOption[], { merge: false }>(), [])
   const member = data?.find(c => c.id === child)
+  const inGroup = (id: string) => !!member?.group_members.some(m => m.group_id === id)
+  // grupele elevului primele, apoi restul după cât de aproape e clasa lor de clasa elevului
+  const sorted = member && groups.data ? byGrade(groups.data, member.grade) : []
+  const own = sorted.filter(g => inGroup(g.id))
+  const other = sorted.filter(g => !inGroup(g.id))
+  const suggested = own[0]?.id ?? other.find(g => g.grade === member?.grade)?.id ?? ''
+  const group = picked?.child === child ? picked.group : suggested
+  const enroll = !!group && !inGroup(group)
   return (
-    <Editor {...props} title="Abonament nou" success="Abonament creat" save={form => {
-      if (!member) throw new Error('Alege un copil.')
-      return supabase.from('subscriptions').insert({
-        child_id: child, group_id: value(form, 'group') || null, kind, start_date: start,
+    <Editor {...props} title="Abonament nou" success="Abonament creat" save={async form => {
+      if (!member) throw new Error('Alege un elev.')
+      // ședințele se scad doar din grupele elevului, deci îl înscriem întâi în grupa aleasă
+      // ignoreDuplicates întoarce doar rândurile inserate acum → știm dacă înscrierea e a noastră
+      let created = false
+      if (enroll) {
+        const { data: rows, error } = await supabase.from('group_members')
+          .upsert({ child_id: child, group_id: group }, { onConflict: 'group_id,child_id', ignoreDuplicates: true })
+          .select('child_id')
+        if (error) return { data: null, error }
+        created = rows.length > 0
+      }
+      const result = await supabase.from('subscriptions').insert({
+        child_id: child, group_id: group || null, kind, start_date: start,
         sessions_total: kind === 'sedinte' ? Number(form.get('total')) : null,
         end_date: kind === 'perioada' ? value(form, 'end') : null,
         price: Number(form.get('price')), ...payment(form.has('paid')),
       }).select('id').single()
+      // abonamentul n-a fost creat → nu lăsăm elevul înscris într-o grupă pe care n-a ales-o nimeni
+      if (result.error && created) await supabase.from('group_members').delete().match({ child_id: child, group_id: group })
+      return result
     }}>
-      {error ? <ErrorBox message={error} onRetry={refetch} /> : !data ? <Loading /> : <>
-        <Select label="Copil" value={child} disabled={!!childId} required onChange={e => setChild(e.target.value)}>
-          <option value="">Alege un copil</option>
+      {error ? <ErrorBox message={error} onRetry={refetch} /> :
+        groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
+        !data || !groups.data ? <Loading /> : <>
+        <Select label="Elev" value={child} disabled={!!childId} required onChange={e => setChild(e.target.value)}>
+          <option value="">Alege un elev</option>
           {data.map(c => <option key={c.id} value={c.id}>{c.full_name} · {grades[c.grade]}</option>)}
         </Select>
-        <Select key={child} label="Grupă (opțional)" name="group" disabled={!member}>
+        <Select label="Grupă (opțional)" value={group} disabled={!member} onChange={e => setPicked({ child, group: e.target.value })}
+          hint={enroll ? `${member!.full_name} va fi înscris(ă) și în această grupă.` : undefined}>
           <option value="">Orice grupă</option>
-          {member?.group_members.map(({ groups: g }) => <option key={g.id} value={g.id}>{g.name}</option>)}
+          {own.length > 0 && <optgroup label="Grupele elevului">
+            {own.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </optgroup>}
+          {other.length > 0 && <optgroup label={own.length ? 'Alte grupe' : 'Grupe după clasă'}>
+            {other.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          </optgroup>}
         </Select>
         <Select label="Tip abonament" value={kind} onChange={e => setKind(e.target.value)}>
           <option value="sedinte">Număr de ședințe</option>

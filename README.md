@@ -21,7 +21,8 @@ conturile demo, plus proiectul Vercel `sigma` legat de acest repo.
 
 ### 1. Supabase
 1. Creați un proiect gratuit pe [supabase.com](https://supabase.com) (regiune: Frankfurt, `eu-central-1`).
-2. **Authentication → Sign In / Providers → Email**: dezactivați *Confirm email* (pentru demo).
+2. **Authentication → Sign In / Providers**: dezactivați *Allow new users to sign up*. Conturile le creează
+   doar adminul din aplicație (deja confirmate), deci nu e nevoie de emailuri de confirmare.
 3. Rulați SQL-ul, în ordine. Alegeți **una** dintre variante:
    - **Fără CLI:** `npm run db:bundle`, deschideți `supabase/_bundle.sql`, copiați tot în
      **SQL Editor → New query → Run**.
@@ -39,7 +40,8 @@ Pagina principală trebuie să arate „✓ Conectat. Fișa demo «Fracții – 
 
 ### 3. Vercel
 1. [vercel.com/new](https://vercel.com/new), apoi importați repo-ul de GitHub (Vercel detectează singur Vite).
-2. **Environment Variables:** `VITE_SUPABASE_URL` și `VITE_SUPABASE_PUBLISHABLE_KEY` (doar astea două!).
+2. **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` și `SUPABASE_SECRET_KEY`.
+   Cheia secretă e citită doar de funcția `api/account.ts` (pe server), niciodată de browser.
 3. Deploy. De acum, fiecare push pe `main` se publică automat, iar fiecare PR primește un link de preview.
 4. În Supabase → **Authentication → URL Configuration**, puneți domeniul Vercel la *Site URL*.
 
@@ -67,11 +69,15 @@ Parola: `sigma2026`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia
 
 **Securitatea stă în baza de date (RLS).** Fiecare tabel are politici care spun cine ce vede
 (`supabase/migrations/…_rls.sql`). Frontend-ul folosește doar cheia publică; chiar dacă cineva modifică
-JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot nu poate citi alt copil.
+JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot nu poate citi alt elev.
 
-**Conturile se leagă singure.** Adminul creează profilul (email + rol). Când persoana își face cont cu acel
-email, trigger-ul `handle_new_auth_user` îl leagă de profil. Nimeni nu își poate alege singur rolul, iar un
-email necunoscut rămâne fără acces.
+**Conturile le face adminul.** La „Profesor nou” / „Părinte nou”, adminul alege o parolă (sau o generează),
+iar `api/account.ts` creează contul deja confirmat. Fără înregistrare liberă și fără emailuri: datele de
+intrare se trimit pe WhatsApp, iar „Resetează parola” din listă înlocuiește „am uitat parola”. Login-ul
+merge cu emailul sau cu telefonul din profil; pentru telefon, serverul caută contul și întoarce sesiunea
+doar dacă parola e corectă, deci nu se poate afla emailul cuiva după telefon. Login-ul cu telefon are o limită de
+5 încercări / 15 minute pe număr (migrația `login_attempts`; fără ea, login-ul cu telefon e refuzat). Contul se leagă de profil
+prin trigger-ul `handle_new_auth_user`; nimeni nu își poate alege singur rolul. Elevii nu au cont.
 
 **Consumul abonamentului e un trigger** (`attendance_consume`). Profesorul inserează în `attendance`
 `{session_id, child_id, status}` și atât. Baza de date:
@@ -79,8 +85,8 @@ email necunoscut rămâne fără acces.
 - la „prezent → absent” sau la ștergere restituie ședința;
 - când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel.
 
-**Fișele se rezolvă fără cont.** La atribuire, fiecare copil primește un link unic `/fisa/<token>`, trimis
-părintelui. Copilul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
+**Fișele se rezolvă fără cont.** La atribuire, fiecare elev primește un link unic `/fisa/<token>`, trimis
+părintelui. Elevul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
 răspuns nu ajung niciodată în browser**. Punctaj: corect din prima = 100%, corect după indiciu = 50%,
 după a doua greșeală se arată soluția.
 
@@ -101,7 +107,7 @@ await supabase.from('attendance').upsert({ session_id: s.id, child_id, status: '
 // dashboard admin
 const { data } = await supabase.from('v_admin_dashboard').select().single()
 
-// copilul rezolvă o fișă
+// elevul rezolvă o fișă
 await supabase.rpc('fisa_check', { p_token, p_item: itemId, p_answer: { value: '5/6' } })
 ```
 
@@ -146,8 +152,14 @@ Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[do
 
 - [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
 - [x] **1. Fundația:** login, rutare pe rol, layout, componente comune
-- [x] **2. Admin:** panou, copii și părinți, profesori, grupe, abonamente, plăți și evenimente
+- [x] **2. Admin:** panou, elevi și părinți, profesori, grupe, abonamente, plăți și evenimente
 - [ ] **3. Profesor:** prezență rapidă, feedback
-- [ ] **4. Părinte:** situație copil, confirmare evenimente
+- [x] **4. Părinte:** situație elev, confirmare evenimente
 - [ ] **5. Fișe interactive:** editor, rezolvare, scoruri
 - [ ] **6. Notificări + finisare:** outbox WhatsApp, scriptul demo-ului
+
+### Verificare manuală pentru modulul Părinte
+
+1. Intră cu `parinte.popescu@sigma.demo`. În „Copiii mei” apar doar Ana și Matei. Verifică abonamentul și feedback-ul Anei, apoi selectează-l pe Matei. Sofia Dumitru nu trebuie să apară în datele familiei.
+2. Deschide o invitație din „Notificările mele”. Verifică numele elevului invitat, alege „Nu particip”, apoi „Particip”. Reîncarcă pagina și verifică dacă s-a păstrat ultimul răspuns.
+3. Intră cu `admin@sigma.demo` și deschide „Evenimente” → „Vezi confirmările” pentru același eveniment. Elevul trebuie să apară o singură dată, cu răspunsul „Particip”.

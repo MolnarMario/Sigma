@@ -41,7 +41,7 @@ După orice modificare de SQL: `npm run test:db`.
 
 - [x] Repo GitHub, proiect Vercel legat de repo (deploy automat din `main`, preview pe fiecare PR)
 - [x] Proiect Supabase `sigma` (Frankfurt), confirmarea pe email dezactivată
-- [x] Schema completă: profiluri, copii, grupe, abonamente, ședințe, prezențe, feedback, evenimente, fișe, notificări
+- [x] Schema completă: profiluri, elevi, grupe, abonamente, ședințe, prezențe, feedback, evenimente, fișe, notificări
 - [x] RLS pe toate tabelele: admin, profesor, părinte, anonim
 - [x] Trigger de consum automat al abonamentelor, cu restituire la absență sau ștergere
 - [x] Notificări generate automat în tabelul `notifications` (outbox)
@@ -60,9 +60,10 @@ După orice modificare de SQL: `npm run test:db`.
 
 ### Sarcini
 - [x] `AuthProvider` (context React): sesiunea Supabase + profilul (`profiles` unde `user_id = auth.uid()`)
-- [x] Pagina `/login`: email + parolă (`supabase.auth.signInWithPassword`), mesaje de eroare în română
-- [x] „Creează cont” (`signUp`). Merge doar cu emailul introdus de admin;
-      alt email primește ecranul „Contul tău nu e asociat, contactează administratorul” (cu „Verifică din nou”)
+- [x] Pagina `/login`: email **sau telefon** + parolă, mesaje de eroare în română. Telefonul trece prin
+      `api/account.ts`, care întoarce sesiunea doar dacă parola e corectă
+- [x] Fără înregistrare liberă: conturile le creează adminul, cu parolă, deja confirmate (`api/account.ts`).
+      Un cont vechi fără profil primește ecranul „Contul tău nu e asociat” (cu „Verifică din nou”)
 - [x] Redirect după login, în funcție de rol: `admin → /admin`, `profesor → /profesor`, `parinte → /parinte`
 - [x] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la `/login` și apoi înapoi
 - [x] Layout per rol: meniu lateral pe desktop, tab-uri pe mobil, numele utilizatorului, buton „Ieșire”
@@ -99,20 +100,20 @@ const { data, loading, error, refetch } = useQuery(
 const toast = useToast()
 const save = useMutation((c: Partial<Child>) => supabase.from('children').insert(c))
 const { error } = await save.mutate({ full_name, grade })
-if (error) toast.error(error); else { toast.success('Copil adăugat'); refetch() }
+if (error) toast.error(error); else { toast.success('Elev adăugat'); refetch() }
 ```
 
 **Componente** (toate în `src/components/ui.tsx`):
 ```tsx
 if (loading) return <Loading />
 if (error) return <ErrorBox message={error} onRetry={refetch} />
-<PageHeader title="Copii" actions={<Button onClick={…}>Adaugă</Button>} />
+<PageHeader title="Elevi" actions={<Button onClick={…}>Adaugă</Button>} />
 <Card title="Expiră curând" padded={false}>
   <Table rows={data} rowKey={(r) => r.id} empty={<EmptyState title="Nimic de rezolvat" />}
-    columns={[{ key: 'n', header: 'Copil', render: (r) => r.child_name },
+    columns={[{ key: 'n', header: 'Elev', render: (r) => r.child_name },
               { key: 's', header: 'Stare', render: (r) => <SubscriptionBadge status={r.status} paid={r.paid} /> }]} />
 </Card>
-<Modal open={open} onClose={() => setOpen(false)} title="Copil nou" footer={<Button type="submit" form="f">Salvează</Button>}>
+<Modal open={open} onClose={() => setOpen(false)} title="Elev nou" footer={<Button type="submit" form="f">Salvează</Button>}>
   <form id="f" onSubmit={…}><Input label="Nume" required … /></form>
 </Modal>
 ```
@@ -127,22 +128,22 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 
 ### Sarcini
 **Dashboard** (`/admin`), din view-ul `v_admin_dashboard`
-- [x] Carduri: copii activi, abonamente care expiră curând, expirate, neachitate (număr și sumă)
+- [x] Carduri: elevi activi, abonamente care expiră curând, expirate, neachitate (număr și sumă)
 - [x] Liste rapide: „expiră curând” și „neachitate”, din `v_subscriptions` cu `status`, `sessions_left`, `days_left`
 - [x] Buton **„Trimite reminder de plată”**: inserează în `notifications` (`kind = 'reminder_plata'`)
 
-**Copii și părinți** (`/admin/copii`)
-- [x] Listă cu căutare și filtru pe clasă; adăugare/editare copil (nume, clasă, activ)
+**Elevi și părinți** (`/admin/elevi`)
+- [x] Listă cu căutare și filtru pe clasă; adăugare/editare elev (nume, clasă, activ)
 - [x] Adăugare părinte (nume, email, telefon WhatsApp) în `profiles` cu `role = 'parinte'`
-- [x] Legare părinte ↔ copil (`child_parents`); un părinte poate avea mai mulți copii
-- [x] Pagina copilului: grupe, abonamente, istoricul prezențelor, feedback
+- [x] Legare părinte ↔ elev (`child_parents`); un părinte poate avea mai mulți elevi
+- [x] Pagina elevului: grupe, abonamente, istoricul prezențelor, feedback
 
 **Profesori** (`/admin/profesori`)
 - [x] Adăugare profesor (`profiles`, `role = 'profesor'`) și grupele atribuite
 
 **Grupe** (`/admin/grupe`)
 - [x] Creare/editare: nume („Clasa a V-a – grupa 1”), clasă, profesor, zile (`weekdays`), oră început/sfârșit
-- [x] Adăugare/scoatere copii (`group_members`)
+- [x] Adăugare/scoatere elevi (`group_members`)
 
 **Abonamente** (`/admin/abonamente`)
 - [x] Creare: tip `sedinte` (N ședințe) sau `perioada` (de la/până la), preț, dată de început, grupă (opțional)
@@ -154,17 +155,17 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 - [x] Lista confirmărilor pe eveniment (`event_rsvps`): particip / nu particip / fără răspuns
 
 ### Gata când
-Primul punct din scenariul de demo merge cap-coadă: adminul creează o grupă, atribuie un profesor, adaugă copii
+Primul punct din scenariul de demo merge cap-coadă: adminul creează o grupă, atribuie un profesor, adaugă elevi
 și părinți, apoi configurează un abonament și un eveniment.
 
 Din **Grupe**, creează o grupă cu orar. Dacă profesorul nu are încă profil, lasă grupa fără profesor,
-apoi folosește **Profesori → Profesor nou → Atribuie grupă**. Din **Copii și părinți → Copil nou** ajungi
-direct în fișa copilului. Acolo poți crea sau asocia părinți, adăuga copilul în grupă și crea abonamentul.
+apoi folosește **Profesori → Profesor nou → Atribuie grupă**. Din **Elevi și părinți → Elev nou** ajungi
+direct în fișa elevului. Acolo poți crea sau asocia părinți, adăuga elevul în grupă și crea abonamentul.
 Din **Evenimente**, invită grupa și deschide **Vezi confirmările**. Reminderele de plată intră în
 lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
-> **De știut:** un părinte sau profesor nou adăugat de admin își face cont cu **același email**
-> (pagina de login, „Creează cont”) și e legat automat de profil.
+> **De știut:** la „Profesor nou” / „Părinte nou” adminul setează și parola; contul e activ imediat, iar
+> datele de intrare se trimit pe WhatsApp. „Resetează parola” din listă rezolvă parolele uitate.
 
 ---
 
@@ -176,12 +177,12 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 - [ ] `/profesor`: grupele mele (doar ale mele, garantat de RLS), cu următoarea ședință
 - [ ] **Prezență rapidă** (`/profesor/grupe/:id/prezenta`):
   - ședința de azi se creează sau se refolosește: `sessions.upsert({ group_id, held_on }, { onConflict: 'group_id,held_on' })`
-  - câte un rând per copil, cu toggle mare prezent/absent, plus „Toți prezenți”
+  - câte un rând per elev, cu toggle mare prezent/absent, plus „Toți prezenți”
   - salvare: `attendance.upsert({ session_id, child_id, status })` (consumul se face singur)
-  - lângă fiecare copil: ședințele rămase (badge roșu la ≤ 2)
+  - lângă fiecare elev: ședințele rămase (badge roșu la ≤ 2)
 - [ ] Istoricul ședințelor grupei, cu tema și prezențele
-- [ ] **Feedback** scurt per copil (`feedback.insert({ child_id, group_id, body })`), din ecranul de prezență sau din pagina copilului
-- [ ] Rezultatele fișelor pe grupă și pe copil (`v_submissions`), după faza 5
+- [ ] **Feedback** scurt per elev (`feedback.insert({ child_id, group_id, body })`), din ecranul de prezență sau din pagina elevului
+- [ ] Rezultatele fișelor pe grupă și pe elev (`v_submissions`), după faza 5
 
 ### Gata când
 - Al doilea punct din demo merge: o prezență, o absență, un feedback, iar consumul se vede actualizat
@@ -191,10 +192,10 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 ## Faza 4 — Modul Părinte
 
-**Obiectiv:** părintele vede tot ce ține de copilul lui, fără să sune pe nimeni.
+**Obiectiv:** părintele vede tot ce ține de elevul lui, fără să sune pe nimeni.
 
 ### Sarcini
-- [ ] `/parinte`: câte un card per copil (dacă are mai mulți, selector sus)
+- [ ] `/parinte`: câte un card per elev (dacă are mai mulți, selector sus)
 - [ ] **Abonament:** ședințe rămase sau zile rămase, stare, achitat/neachitat (`v_subscriptions`)
 - [ ] **Prezențe:** calendar sau listă cu prezent/absent
 - [ ] **Feedback** de la profesori, cel mai nou primul
@@ -212,35 +213,35 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 ## Faza 5 — Fișe interactive
 
-**Obiectiv:** profesorul creează o fișă cu formule, copilul o rezolvă cu indicii, toți văd scorul.
+**Obiectiv:** profesorul creează o fișă cu formule, elevul o rezolvă cu indicii, toți văd scorul.
 
 ### Sarcini
 **Editor** (`/profesor/fise`, `/profesor/fise/:id`)
 - [ ] Listă de fișe (ale mele + biblioteca comună); creare: titlu, capitol, clasă
 - [ ] Exerciții (`worksheet_items`), cu previzualizare live KaTeX (`<Tex>`):
-  - **numeric**: `answer = { value, tolerance }` (copilul poate scrie `5/6`, `0,83`)
+  - **numeric**: `answer = { value, tolerance }` (elevul poate scrie `5/6`, `0,83`)
   - **grilă**: `options = [...]`, `answer = { index }`
   - **adevărat/fals**: `answer = { value: true|false }`
   - **completare**: `answer = { accepted: ["2/3", ...] }`
   - plus indiciu, soluție, punctaj, ordine
-- [ ] **Atribuire** către grupă sau copil, cu termen (`assignments.insert`). Trigger-ul creează câte un link per copil și notifică părinții
+- [ ] **Atribuire** către grupă sau elev, cu termen (`assignments.insert`). Trigger-ul creează câte un link per elev și notifică părinții
 
 **Rezolvare** (`/fisa/:token`, **fără cont**)
-- [ ] `rpc('fisa_get', { p_token })`: titlu, numele copilului, exercițiile (fără răspunsuri), progresul
+- [ ] `rpc('fisa_get', { p_token })`: titlu, numele elevului, exercițiile (fără răspunsuri), progresul
 - [ ] Câte un exercițiu pe ecran sau toate pe o pagină, cu input potrivit tipului
 - [ ] „Verifică” → `rpc('fisa_check', { p_token, p_item, p_answer })`:
   - corect: ✓ verde, cu animație
   - greșit la prima încercare: se arată indiciul
   - greșit a doua oară: se arată soluția, exercițiul se închide
 - [ ] „Trimite fișa” → `rpc('fisa_submit', { p_token })`, ecran final cu scorul. Punctaj: din prima = 100%, după indiciu = 50%
-- [ ] Merge pe telefon (copiii vor deschide link-ul din WhatsApp-ul părintelui)
+- [ ] Merge pe telefon (elevii vor deschide link-ul din WhatsApp-ul părintelui)
 
 **Rezultate**
-- [ ] Profesor: tabel pe grupă (copil × scor, cine n-a trimis), din `v_submissions`
-- [ ] Părinte: scorul copilului în pagina lui (faza 4)
+- [ ] Profesor: tabel pe grupă (elev × scor, cine n-a trimis), din `v_submissions`
+- [ ] Părinte: scorul elevului în pagina lui (faza 4)
 
 ### Gata când
-Al treilea punct din demo merge: profesorul atribuie o fișă, copilul o rezolvă și primește feedback și scor,
+Al treilea punct din demo merge: profesorul atribuie o fișă, elevul o rezolvă și primește feedback și scor,
 iar profesorul și părintele văd rezultatele, fiecare în limitele rolului.
 
 > Fișa demo e gata pentru testat: `/fisa/demo-ana`, `/fisa/demo-sofia`, `/fisa/demo-irina` (rezolvată).
@@ -254,7 +255,7 @@ iar profesorul și părintele văd rezultatele, fiecare în limitele rolului.
 ### Notificări WhatsApp
 Triggerele scriu **deja** în `notifications`: abonament aproape expirat sau expirat, absență, feedback,
 eveniment nou, fișă nouă, rezultat fișă.
-- [ ] `/admin/notificari`: outbox cu filtre (în așteptare / trimise), destinatar, copil, mesaj
+- [ ] `/admin/notificari`: outbox cu filtre (în așteptare / trimise), destinatar, elev, mesaj
 - [ ] Buton **„Trimite pe WhatsApp”**: deschide `waLink(phone, message, link)` (`src/lib/whatsapp.ts`)
       și marchează notificarea `trimis`
 - [ ] „Trimite toate” pentru notificările în așteptare (deschide pe rând)
@@ -272,10 +273,10 @@ eveniment nou, fișă nouă, rezultat fișă.
 
 | # | Cine | Ce arătăm | Cerința din temă |
 |---|---|---|---|
-| 1 | Admin | Dashboard → grupă nouă → profesor → copil + părinte → abonament 8 ședințe → eveniment | Modul Admin |
+| 1 | Admin | Dashboard → grupă nouă → profesor → elev + părinte → abonament 8 ședințe → eveniment | Modul Admin |
 | 2 | Profesor | Prezență: Ana prezentă, Sofia absentă → feedback pentru Ana → abonamentul Anei scade | consum automat |
 | 3 | Profesor | Atribuie „Fracții – recapitulare” grupei | fișe |
-| 4 | Copil | Deschide link-ul pe telefon → greșește → primește indiciu → corect → trimite → scor | fișe interactive |
+| 4 | Elev | Deschide link-ul pe telefon → greșește → primește indiciu → corect → trimite → scor | fișe interactive |
 | 5 | Părinte | Vede abonamentul, feedback-ul, scorul → „Particip” la concurs | modul Părinte |
 | 6 | Admin | Vede confirmarea → outbox: reminder „mai ai 1 ședință” → trimite pe WhatsApp (live, pe telefonul juriului) | notificări |
 | 7 | Toți | Prof. Marin încearcă grupa lui Ionescu → nimic. Popescu încearcă datele Sofiei → nimic | acces pe roluri |
@@ -288,7 +289,7 @@ eveniment nou, fișă nouă, rezultat fișă.
 
 În ordinea raport impact/efort:
 - [ ] **Export Excel** pentru prezențe și plăți (SheetJS, din admin)
-- [ ] **Fișe cu numere aleatorii**: același exercițiu, alte numere pentru fiecare copil
+- [ ] **Fișe cu numere aleatorii**: același exercițiu, alte numere pentru fiecare elev
 - [ ] **Bibliotecă de fișe pe capitole**, cu filtre și „duplică fișa”
 - [ ] **Notificări pe email** ca rezervă (Resend + o funcție serverless)
 - [ ] **Exerciții vizuale**: grafice și geometrie interactivă (JSXGraph sau GeoGebra embed)
@@ -301,8 +302,8 @@ eveniment nou, fișă nouă, rezultat fișă.
 | Decizie | De ce |
 |---|---|
 | Supabase + RLS în loc de backend propriu | login, bază de date și securitate pe roluri gata făcute; ultimul punct din demo e rezolvat de baza de date |
-| Copilul **nu are cont**; rezolvă prin link unic | tema are doar 3 roluri; link-ul ajunge la părinte pe WhatsApp, deci e flux natural |
+| Elevul **nu are cont**; rezolvă prin link unic | tema are doar 3 roluri; link-ul ajunge la părinte pe WhatsApp, deci e flux natural |
 | Consumul abonamentului e un **trigger** | nu poate fi uitat sau dublat, indiferent ce face frontend-ul |
 | Notificările trec printr-un **outbox** | demo „simulare explicită” cu link `wa.me` acum, API real mai târziu, fără schimbări în baza de date |
-| Adminul creează profilul, persoana își face cont cu același email | nimeni nu își alege singur rolul; nu trebuie chei secrete în browser |
-| Cheile de răspuns rămân în baza de date | copilul nu poate „trișa” din DevTools |
+| Adminul creează contul cu parolă, prin `api/account.ts` | fără emailuri de confirmare; nimeni nu își alege singur rolul; cheia secretă stă doar pe server |
+| Cheile de răspuns rămân în baza de date | elevul nu poate „trișa” din DevTools |

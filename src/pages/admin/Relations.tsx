@@ -31,7 +31,7 @@ export default function Relations({ relation, label, options, linked, refresh }:
     const { error } = await save.mutate(id, add)
     if (error) return
     setChoice('')
-    toast.success(add ? 'Asociere salvată' : 'Asociere eliminată')
+    toast.success(add ? 'Asociere salvată' : 'Asociere anulată')
     await refresh()
   }
   const available = options.filter(o => !linked.some(l => l.id === o.id))
@@ -41,7 +41,7 @@ export default function Relations({ relation, label, options, linked, refresh }:
       {linked.map(item =>
         <div key={item.id} className="flex items-center justify-between gap-2">
           <div className="min-w-0 wrap-anywhere">{item.content}</div>
-          <Button size="sm" variant="ghost" disabled={save.loading} onClick={() => change(item.id, false)}>Elimină</Button>
+          <Button size="sm" variant="ghost" disabled={save.loading} onClick={() => change(item.id, false)}>Scoate</Button>
         </div>
       )}
       <div className="flex gap-2">

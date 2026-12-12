@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Attendance, Child, Feedback, Group, Profile, Session } from '../../lib/types'
-import { date, grades, linkStyle, schedule } from './admin'
+import { byGrade, date, grades, linkStyle, schedule } from './admin'
 import { ChildEditor, ProfileEditor } from './Forms'
 import Relations from './Relations'
 import { SubscriptionList } from './Subscriptions'
@@ -41,12 +41,12 @@ function ChildRecord({ id }: { id: string }) {
 
   return (
     <>
-      <Link to="/admin/copii" className={linkStyle + ' mb-3 inline-block text-sm'}>← Copii și părinți</Link>
+      <Link to="/admin/elevi" className={linkStyle + ' mb-3 inline-block text-sm'}>← Elevi și părinți</Link>
       <PageHeader title={child.full_name} subtitle={<>Clasa {grades[child.grade]} · {child.active ? 'Activ' : 'Inactiv'}</>}
-        actions={<Button variant="secondary" onClick={() => setDialog('child')}>Editează copilul</Button>} />
+        actions={<Button variant="secondary" onClick={() => setDialog('child')}>Editează elevul</Button>} />
       <div className="grid grid-cols-1 gap-5">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card title="Părinți" actions={<Button size="sm" onClick={() => setDialog('parent')}>+ Părinte nou</Button>}>
+          <Card title="Părinți" actions={<Button size="sm" variant="accent" onClick={() => setDialog('parent')}>+ Părinte nou</Button>}>
             {parents.error ? <ErrorBox message={parents.error} onRetry={parents.refetch} /> :
               !parents.data || linkParent.loading ? <Loading /> :
               <Relations label="Alege un părinte" relation={{ table: 'child_parents', child_id: id }} refresh={refetch}
@@ -59,7 +59,7 @@ function ChildRecord({ id }: { id: string }) {
             {groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
               !groups.data ? <Loading /> :
               <Relations label="Alege o grupă" relation={{ table: 'group_members', child_id: id }} refresh={refetch}
-                options={groups.data.map(g => ({ id: g.id, name: g.name }))}
+                options={byGrade(groups.data, child.grade).map(g => ({ id: g.id, name: g.name }))}
                 linked={child.group_members.map(({ groups: g }) => ({ id: g.id, content: <>
                   <strong>{g.name}</strong><p className="text-slate-500">{schedule(g)}</p>
                 </> }))} />}

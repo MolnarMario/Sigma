@@ -4,7 +4,8 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, 
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Child, Profile } from '../../lib/types'
-import { grades, linkStyle, matches } from './admin'
+import { gradeOptions, grades, linkStyle, matches } from './admin'
+import { AccountCell, AccountDialog } from './Accounts'
 import { ChildEditor, ProfileEditor } from './Forms'
 
 type ChildRow = Child & { child_parents: { profiles: Pick<Profile, 'full_name'> }[] }
@@ -21,23 +22,24 @@ export default function Children() {
   const parents = useQuery(() => supabase.from('profiles').select('*, child_parents(children(id, full_name))')
     .eq('role', 'parinte').order('full_name').overrideTypes<ParentRow[], { merge: false }>(), [])
   const [showParents, setShowParents] = useState(false)
+  const [account, setAccount] = useState<ParentRow | null>(null)
   const close = () => setDialog(null)
   const rows = children.data?.filter(c => (!grade || String(c.grade) === grade) && matches(c.full_name, search)) ?? []
   const query = showParents ? parents : children
 
   return (
     <>
-      <PageHeader title="Copii și părinți" subtitle="Deschide fișa unui copil pentru a-i asocia părinții și grupele."
+      <PageHeader title="Elevi și părinți" subtitle="Deschide fișa unui elev pentru a-i asocia părinții și grupele."
         actions={<>
-          <Button variant="secondary" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
-          <Button onClick={() => setDialog('child')}>+ Copil nou</Button>
+          <Button variant="accent" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
+          <Button onClick={() => setDialog('child')}>+ Elev nou</Button>
         </>} />
       <Card padded={false}>
         <div className="flex flex-wrap items-center gap-2 p-4">
           {[false, true].map(parent => (
             <Button key={String(parent)} variant={showParents === parent ? 'primary' : 'ghost'}
               aria-pressed={showParents === parent} onClick={() => { setShowParents(parent); setSearch('') }}>
-              {parent ? 'Părinți' : 'Copii'}
+              {parent ? 'Părinți' : 'Elevi'}
             </Button>
           ))}
           <div className="min-w-40 flex-1 max-sm:basis-full">
@@ -46,7 +48,7 @@ export default function Children() {
           </div>
           {!showParents && <Select aria-label="Clasă" value={grade} onChange={e => setGrade(e.target.value)}>
             <option value="">Toate clasele</option>
-            {grades.map((g, i) => <option key={i} value={i}>{g}</option>)}
+            {gradeOptions.map(g => <option key={g.grade} value={g.grade}>{g.name}</option>)}
           </Select>}
         </div>
         {query.error ? <ErrorBox message={query.error} onRetry={query.refetch} /> : !query.data ? <Loading /> :
@@ -56,12 +58,13 @@ export default function Children() {
                 { key: 'name', header: 'Părinte', render: p => p.full_name },
                 { key: 'email', header: 'Email', render: p => p.email },
                 { key: 'phone', header: 'WhatsApp', render: p => p.phone ?? '—' },
-                { key: 'children', header: 'Copii', render: p => p.child_parents.length ? p.child_parents.map(({ children: c }) =>
+                { key: 'account', header: 'Cont', render: p => <AccountCell person={p} onManage={() => setAccount(p)} /> },
+                { key: 'children', header: 'Elevi', render: p => p.child_parents.length ? p.child_parents.map(({ children: c }) =>
                   <Link key={c.id} className={linkStyle + ' block'} to={c.id}>{c.full_name}</Link>) : '—' },
               ]} />
           ) : (
-            <Table stackOnNarrow rows={rows} rowKey={c => c.id} empty={<EmptyState title="Niciun copil găsit" />} columns={[
-              { key: 'name', header: 'Copil', render: c => <Link className={linkStyle} to={c.id}>{c.full_name}</Link> },
+            <Table stackOnNarrow rows={rows} rowKey={c => c.id} empty={<EmptyState title="Niciun elev găsit" />} columns={[
+              { key: 'name', header: 'Elev', render: c => <Link className={linkStyle} to={c.id}>{c.full_name}</Link> },
               { key: 'grade', header: 'Clasă', render: c => grades[c.grade] },
               { key: 'parents', header: 'Părinți', render: c => c.child_parents.map(p => p.profiles.full_name).join(', ') || '—' },
               { key: 'active', header: 'Stare', render: c => c.active ? <Badge tone="green">Activ</Badge> : <Badge>Inactiv</Badge> },
@@ -76,9 +79,11 @@ export default function Children() {
         void parents.refetch()
       }} /> : dialog && <ChildEditor child={dialog === 'child' ? undefined : dialog} onClose={close} onSaved={id => {
         close()
-        if (dialog === 'child') navigate('/admin/copii/' + id)
+        if (dialog === 'child') navigate('/admin/elevi/' + id)
         else { void children.refetch(); void parents.refetch() }
       }} />}
+      {account && <AccountDialog person={account} onClose={() => setAccount(null)}
+        onDone={() => { setAccount(null); void parents.refetch() }} />}
     </>
   )
 }

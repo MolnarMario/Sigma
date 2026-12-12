@@ -84,10 +84,10 @@ const fails = async (fn) => { try { await fn(); return false; } catch { return t
 // ── RLS: profesor ──
 await as('prof.ionescu@sigma.demo', async () => {
   const kids = await q(`select full_name from children order by 1`);
-  check('Ionescu vede doar copiii din grupele ei (5)', kids.length === 5, kids.map((k) => k.full_name).join(', '));
+  check('Ionescu vede doar elevii din grupele ei (5)', kids.length === 5, kids.map((k) => k.full_name).join(', '));
   check('Ionescu NU vede abonamentele', (await q(`select * from subscriptions`)).length === 0);
   check('Ionescu NU vede grupa lui Marin', (await q(`select * from groups where id='30000000-0000-0000-0000-000000000002'`)).length === 0);
-  check('Ionescu vede părinții copiilor ei (4)', (await q(`select * from profiles where role='parinte'`)).length === 4);
+  check('Ionescu vede părinții elevilor ei (4)', (await q(`select * from profiles where role='parinte'`)).length === 4);
 
   check('Ionescu NU poate crea ședință la grupa lui Marin', await fails(() =>
     q(`insert into sessions (group_id) values ('30000000-0000-0000-0000-000000000002')`)));
@@ -185,7 +185,11 @@ check('O notificare deja trimisă rămâne neschimbată', (await feedbackNotific
 await as('parinte.popescu@sigma.demo', async () => {
   check('Părintele vede ultima variantă', (await q('select body from feedback where id=$1', [feedbackId]))[0].body === 'Varianta finală');
   const kids = await q(`select full_name from children order by 1`);
-  check('Popescu vede doar Ana și Matei', kids.length === 2, kids.map((k) => k.full_name).join(', '));
+  check('Popescu vede doar Ana și Matei', kids.map(k => k.full_name).join(', ') === 'Ana Popescu, Matei Popescu');
+  for (const table of ['attendance', 'v_subscriptions', 'v_submissions', 'submissions', 'event_rsvps']) {
+    check(`Popescu nu vede datele Sofiei din ${table}`, (await q(
+      `select 1 from ${table} where child_id='20000000-0000-0000-0000-000000000002'`)).length === 0);
+  }
   check('Popescu vede 2 abonamente', (await q(`select * from v_subscriptions`)).length === 2);
   check('Popescu NU vede feedback-ul Sofiei', (await q(`select * from feedback where child_id='20000000-0000-0000-0000-000000000002'`)).length === 0);
   check('Popescu vede doar notificările lui', (await q(`select distinct recipient_id from notifications`)).every((r) => r.recipient_id === '10000000-0000-0000-0000-000000000011'));
@@ -193,10 +197,15 @@ await as('parinte.popescu@sigma.demo', async () => {
   check('Popescu vede titlul fișei Anei', (await q(`select * from worksheets`)).length === 1);
   check('Popescu vede rezultatele doar pentru Ana', (await q(`select * from v_submissions`)).length === 1);
   const evs = await q(`select title from events order by starts_at`);
-  check('Popescu vede evenimentele la care e invitat un copil (3)', evs.length === 3);
+  check('Popescu vede evenimentele la care e invitat un elev (3)', evs.length === 3);
   check('Popescu NU poate confirma Matei la atelier (neinvitat)', await fails(() =>
     q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000006', 'particip')`)));
-  await q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000006', 'particip')`);
+  for (const response of ['nu_particip', 'particip']) {
+    const [saved] = await q(`insert into event_rsvps (event_id, child_id, response)
+      values ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000006', $1)
+      on conflict (event_id, child_id) do update set response=excluded.response returning response`, [response]);
+    check('Popescu salvează răspunsul ' + response, saved.response === response);
+  }
   check('Popescu NU poate confirma pentru Sofia', await fails(() =>
     q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', 'particip')`)));
   check('Popescu NU își poate schimba rolul', await fails(() => q(`update profiles set role='admin' where user_id=auth.uid()`)));
@@ -209,11 +218,19 @@ check('RSVP valid salvat cu responded_by', (await q(
 
 // ── admin ──
 await as('admin@sigma.demo', async () => {
-  check('Admin vede toți copiii (7)', (await q(`select * from children`)).length === 7);
+  const confirmations = await q(`select response from event_rsvps
+    where event_id='50000000-0000-0000-0000-000000000002' and child_id='20000000-0000-0000-0000-000000000006'`);
+  check('Admin vede confirmarea actualizată pentru Matei', confirmations.length === 1 && confirmations[0].response === 'particip');
+  check('Admin vede toți elevii (7)', (await q(`select * from children`)).length === 7);
   check('Admin vede toate abonamentele (7)', (await q(`select * from subscriptions`)).length === 7);
   const p = (await q(`insert into profiles (email, role, full_name) values ('  Nou.Parinte@Sigma.demo ', 'parinte', 'Părinte Nou') returning email`))[0];
   check('email normalizat', p.email === 'nou.parinte@sigma.demo');
 });
+
+// ── clase: doar I–VIII ──
+check('clasa 0 (pregătitoare) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 0)`)));
+check('clasa IX (liceu) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 9)`)));
+check('grupă de clasa a XII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 12)`)));
 
 // ── demo admin: grupă, profesor, frați, abonamente și invitații ──
 await as('admin@sigma.demo', async () => {
@@ -223,12 +240,18 @@ await as('admin@sigma.demo', async () => {
     values ('prof.nou@sigma.demo', 'profesor', 'Profesor Nou') returning id`);
   await q('update groups set teacher_id=$1 where id=$2', [teacher.id, group.id]);
   const [parent] = await q(`update profiles set phone='+40700000015' where email='nou.parinte@sigma.demo' returning id, phone`);
+  check('telefon fără prefix respins', await fails(() => q(`update profiles set phone='0722123456' where id=$1`, [parent.id])));
+  check('telefon cu spații respins', await fails(() => q(`update profiles set phone='+40 722 123 456' where id=$1`, [parent.id])));
+  check('același telefon la două profiluri respins', await fails(() =>
+    q(`update profiles set phone='+40700000015' where email='prof.nou@sigma.demo'`)));
+  check('telefon din străinătate acceptat', (await q(
+    `update profiles set phone='+393471234567' where email='prof.nou@sigma.demo' returning id`)).length === 1);
   const kids = await q(`insert into children (full_name, grade) values ('Alex Demo', 5), ('Andra Demo', 5) returning id`);
   for (const child of kids) {
     await q('insert into child_parents (child_id, parent_id) values ($1,$2)', [child.id, parent.id]);
     await q('insert into group_members (child_id, group_id) values ($1,$2)', [child.id, group.id]);
   }
-  check('doi copii, același părinte și profesor', (await q(`
+  check('doi elevi, același părinte și profesor', (await q(`
     select cp.child_id from child_parents cp join group_members gm using (child_id)
     join groups g on g.id=gm.group_id where cp.parent_id=$1 and g.teacher_id=$2`, [parent.id, teacher.id])).length === 2);
 
@@ -237,7 +260,7 @@ await as('admin@sigma.demo', async () => {
   await q(`insert into subscriptions (child_id, kind, end_date, price, paid, paid_at)
     values ($1, 'perioada', current_date+5, 200, true, now())`, [kids[1].id]);
   const [summary] = await q('select * from v_admin_dashboard');
-  check('panoul include copiii, perioada scurtă și suma restantă',
+  check('panoul include elevii, perioada scurtă și suma restantă',
     summary.active_children === dash.active_children + 2 && summary.expiring_soon === dash.expiring_soon + 1 &&
     summary.unpaid === dash.unpaid + 1 && Number(summary.unpaid_amount) === Number(dash.unpaid_amount) + 320);
   const [reminder] = await q(`insert into notifications (recipient_id, phone, child_id, kind, message, link)
@@ -251,15 +274,15 @@ await as('admin@sigma.demo', async () => {
 
   const [event] = await q(`insert into events (title, kind, starts_at) values ('Atelier demo', 'atelier', now()) returning id`);
   await q('insert into event_groups (event_id,group_id) values ($1,$2)', [event.id, group.id]);
-  check('invitație pentru fiecare copil', (await q(`select child_id from notifications
+  check('invitație pentru fiecare elev', (await q(`select child_id from notifications
     where recipient_id=$1 and kind='eveniment_nou' and link=$2`, [parent.id, '/parinte/evenimente/' + event.id])).length === 2);
   await q('delete from group_members where child_id=$1 and group_id=$2', [kids[1].id, group.id]);
   check('scoaterea din grupă păstrează familia', (await q('select * from child_parents where parent_id=$1', [parent.id])).length === 2);
 });
 
-// ── anonim (copilul cu link) ──
+// ── anonim (elevul cu link) ──
 await as(null, async () => {
-  check('anonim NU vede copii', (await q(`select * from children`)).length === 0);
+  check('anonim NU vede elevi', (await q(`select * from children`)).length === 0);
   check('anonim NU vede itemii', (await q(`select * from worksheet_items`)).length === 0);
   const f = (await q(`select fisa_get('demo-ana') f`))[0].f;
   check('fisa_get merge anonim', f?.items?.length === 5, f?.title);
@@ -281,7 +304,7 @@ await as(null, async () => {
     q(`select notify_parents('20000000-0000-0000-0000-000000000001', 'absenta', 'spam')`)));
 });
 
-// ── profesor asignează fișă unui copil ──
+// ── profesor asignează fișă unui elev ──
 await as('prof.marin@sigma.demo', async () => {
   check('Marin vede fișa din bibliotecă', (await q(`select * from worksheets`)).length === 1);
   await q(`insert into assignments (worksheet_id, child_id) values ('60000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000004')`);
@@ -337,6 +360,18 @@ await as('parinte.popescu@sigma.demo', async () => {
 });
 await as('prof.ionescu@sigma.demo', async () => check('Profesorul vede confirmarea părintelui', (await q(
   'select response from event_rsvps where event_id=$1 and child_id=$2', [activityId, ana]))[0].response === 'particip'));
+
+// ── încercările de login (doar serverul le vede) ──
+const claims = [];
+for (let i = 0; i < 6; i++) claims.push((await q(`select claim_login_attempt('+40700000002') as ok`))[0].ok);
+check('limita de login: 5 încercări permise, a 6-a refuzată', claims.join() === 'true,true,true,true,true,false', claims.join());
+await as(null, async () => {
+  check('anon NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+  check('anon NU poate rezerva încercări', await fails(() => q(`select claim_login_attempt('+40700000002')`)));
+});
+await as('admin@sigma.demo', async () => {
+  check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+});
 
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');
 process.exit(failures ? 1 : 0);

@@ -193,7 +193,7 @@ insert into public.worksheet_items (id, worksheet_id, position, kind, prompt, op
    '$25\% = \dfrac{1}{4}$',
    '$\dfrac{1}{4} \cdot 80 = 20$', 1);
 
--- Atribuire către grupa a V-a → trigger-ul creează câte un link per copil + notificări.
+-- Atribuire către grupa a V-a → trigger-ul creează câte un link per elev + notificări.
 insert into public.assignments (id, worksheet_id, group_id, due_at, assigned_by) values
   ('70000000-0000-0000-0000-000000000001', '60000000-0000-0000-0000-000000000001',
    '30000000-0000-0000-0000-000000000001', ((current_date + 3) + time '20:00') at time zone 'Europe/Bucharest',

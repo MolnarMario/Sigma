@@ -23,7 +23,7 @@ const responses = {
 } as const
 
 function guests(event: EventRow) {
-  // Un copil poate fi în mai multe grupe. Păstrăm și răspunsurile primite înainte de mutarea din grupă.
+  // Un elev poate fi în mai multe grupe. Păstrăm și răspunsurile primite înainte de mutarea din grupă.
   const list = new Map<string, { child: Guest; response: keyof typeof responses }>()
   for (const { children: child } of event.event_children) list.set(child.id, { child, response: 'pending' })
   for (const { groups } of event.event_groups) {
@@ -75,8 +75,8 @@ export default function Events() {
         </div>}
       {event && <Modal open onClose={() => setSelected(undefined)} title={'Confirmări · ' + event.title}>
         {loading ? <Loading /> :
-          <Table rows={guests(event)} rowKey={g => g.child.id} empty={<EmptyState title="Niciun copil invitat" />} columns={[
-            { key: 'name', header: 'Copil', render: g => <Link className={linkStyle} to={'/admin/copii/' + g.child.id}>{g.child.full_name}</Link> },
+          <Table rows={guests(event)} rowKey={g => g.child.id} empty={<EmptyState title="Niciun elev invitat" />} columns={[
+            { key: 'name', header: 'Elev', render: g => <Link className={linkStyle} to={'/admin/elevi/' + g.child.id}>{g.child.full_name}</Link> },
             { key: 'rsvp', header: 'Răspuns', render: g => <Badge tone={responses[g.response].tone}>{responses[g.response].label}</Badge> },
           ]} />}
       </Modal>}

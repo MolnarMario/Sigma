@@ -14,11 +14,12 @@ import type { SubscriptionStatus } from '../lib/types'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 // ── Button ──────────────────────────────────────────────────────────
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 const BTN_VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
+  accent: 'bg-accent-600 text-white hover:bg-accent-700 shadow-sm',
   secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm',
   ghost: 'text-slate-600 hover:bg-slate-100',
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
@@ -136,10 +137,10 @@ export interface Column<T> {
 }
 
 /**
- * <Table rows={copii} rowKey={(c) => c.id} columns={[
+ * <Table rows={elevi} rowKey={(c) => c.id} columns={[
  *   { key: 'nume', header: 'Nume', render: (c) => c.full_name },
  *   { key: 'clasa', header: 'Clasa', render: (c) => c.grade, className: 'text-right' },
- * ]} empty={<EmptyState title="Niciun copil" />} />
+ * ]} empty={<EmptyState title="Niciun elev" />} />
  */
 export function Table<T>({
   columns,
@@ -381,9 +382,29 @@ export function Select({ label, hint, error, className, id, children, ...rest }:
   const fid = id ?? auto
   return (
     <Field label={label} hint={hint} error={error} id={fid}>
-      <select id={fid} aria-invalid={!!error} className={cx(INPUT, error && 'border-red-400', className)} {...rest}>
-        {children}
-      </select>
+      <div className="relative">
+        <select
+          id={fid}
+          aria-invalid={!!error}
+          className={cx(INPUT, 'cursor-pointer appearance-none pr-10', error && 'border-red-400', className)}
+          {...rest}
+        >
+          {children}
+        </select>
+        {/* Săgeată proprie: cea nativă stă lipită de marginea din dreapta și nu poate fi mutată. */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-slate-500"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </div>
     </Field>
   )
 }
