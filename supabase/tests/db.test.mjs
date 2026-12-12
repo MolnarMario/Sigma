@@ -227,10 +227,19 @@ await as('admin@sigma.demo', async () => {
   check('email normalizat', p.email === 'nou.parinte@sigma.demo');
 });
 
-// ── clase: doar I–VIII ──
-check('clasa 0 (pregătitoare) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 0)`)));
+// ── clase: elevi 0–VIII, grupe doar 0–VI ──
+{
+  const [child] = await q(`insert into children (full_name, grade) values ('X', 0) returning id`);
+  check('clasa 0 (pregătitoare) acceptată', !!child);
+  await q('delete from children where id=$1', [child.id]);
+  const [group] = await q(`insert into groups (name, grade) values ('X', 0) returning id`);
+  check('grupă de clasa 0 acceptată', !!group);
+  await q('delete from groups where id=$1', [group.id]);
+}
+check('clasa -1 respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', -1)`)));
 check('clasa IX (liceu) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 9)`)));
-check('grupă de clasa a XII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 12)`)));
+check('grupă de clasa a VII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 7)`)));
+check('grupă de clasa a VIII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 8)`)));
 
 // ── demo admin: grupă, profesor, frați, abonamente și invitații ──
 await as('admin@sigma.demo', async () => {

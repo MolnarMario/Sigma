@@ -5,11 +5,11 @@
 --
 -- Conturi demo (parola o setează scripts/create-demo-users.mjs, implicit „sigma2026”):
 --   admin@sigma.demo            Admin
---   prof.ionescu@sigma.demo     Profesor (Clasa a V-a – grupa 1, Clasa a VIII-a – pregătire EN)
+--   prof.ionescu@sigma.demo     Profesor (Clasa a V-a – grupa 1, Clasa a IV-a – grupa 1)
 --   prof.marin@sigma.demo       Profesor (Clasa a VI-a – grupa 1)
---   parinte.popescu@sigma.demo  Părinte (Ana, cls. a V-a + Matei, cls. a VIII-a)
+--   parinte.popescu@sigma.demo  Părinte (Ana, cls. a V-a + Matei, cls. a IV-a)
 --   parinte.dumitru@sigma.demo  Părinte (Sofia, cls. a V-a)
---   parinte.stan@sigma.demo     Părinte (David, cls. a VI-a + Teodora, cls. a VIII-a)
+--   parinte.stan@sigma.demo     Părinte (David, cls. a VI-a + Teodora, cls. a IV-a)
 --   parinte.georgescu@sigma.demo Părinte (Irina, cls. a V-a + Luca, cls. a VI-a)
 --
 -- Link-uri de fișă pentru demo: /fisa/demo-ana  /fisa/demo-sofia  /fisa/demo-irina (deja rezolvată)
@@ -31,8 +31,8 @@ insert into public.children (id, full_name, grade) values
   ('20000000-0000-0000-0000-000000000003', 'Irina Georgescu',  5),
   ('20000000-0000-0000-0000-000000000004', 'David Stan',       6),
   ('20000000-0000-0000-0000-000000000005', 'Luca Georgescu',   6),
-  ('20000000-0000-0000-0000-000000000006', 'Matei Popescu',    8),
-  ('20000000-0000-0000-0000-000000000007', 'Teodora Stan',     8);
+  ('20000000-0000-0000-0000-000000000006', 'Matei Popescu',    4),
+  ('20000000-0000-0000-0000-000000000007', 'Teodora Stan',     4);
 
 -- Date fictive pentru afișarea vârstei în catalogul demo.
 update public.children set birth_date = (current_date - d.age)::date
@@ -42,8 +42,8 @@ from (values
   ('20000000-0000-0000-0000-000000000003', interval '11 years 5 months'),
   ('20000000-0000-0000-0000-000000000004', interval '12 years 2 months'),
   ('20000000-0000-0000-0000-000000000005', interval '12 years 1 month'),
-  ('20000000-0000-0000-0000-000000000006', interval '14 years 6 months'),
-  ('20000000-0000-0000-0000-000000000007', interval '14 years 4 months')
+  ('20000000-0000-0000-0000-000000000006', interval '10 years 2 months'),
+  ('20000000-0000-0000-0000-000000000007', interval '9 years 11 months')
 ) as d(child_id, age) where children.id = d.child_id;
 
 insert into public.child_parents (child_id, parent_id) values
@@ -61,7 +61,7 @@ insert into public.groups (id, name, grade, teacher_id, weekdays, start_time, en
    '10000000-0000-0000-0000-000000000002', '{1,3}', '16:00', '17:30'),
   ('30000000-0000-0000-0000-000000000002', 'Clasa a VI-a – grupa 1', 6,
    '10000000-0000-0000-0000-000000000003', '{2,4}', '17:00', '18:30'),
-  ('30000000-0000-0000-0000-000000000003', 'Clasa a VIII-a – pregătire Evaluarea Națională', 8,
+  ('30000000-0000-0000-0000-000000000003', 'Clasa a IV-a – grupa 1', 4,
    '10000000-0000-0000-0000-000000000002', '{6}',   '10:00', '12:00');
 
 insert into public.group_members (group_id, child_id) values
@@ -86,9 +86,9 @@ insert into public.subscriptions (child_id, kind, sessions_total, start_date, en
   -- Luca: 4 ședințe, toate folosite → „expirat”
   ('20000000-0000-0000-0000-000000000005', 'sedinte',  4,    current_date - 30, null,              170, true,  now() - interval '30 days', 'Pachet de probă'),
   -- Matei: lunar, NEACHITAT
-  ('20000000-0000-0000-0000-000000000006', 'perioada', null, current_date - 15, current_date + 15, 400, false, null, 'Pregătire EN'),
+  ('20000000-0000-0000-0000-000000000006', 'perioada', null, current_date - 15, current_date + 15, 300, false, null, 'Abonament lunar'),
   -- Teodora: 10 ședințe
-  ('20000000-0000-0000-0000-000000000007', 'sedinte',  10,   current_date - 15, null,              380, true,  now() - interval '15 days', 'Pregătire EN');
+  ('20000000-0000-0000-0000-000000000007', 'sedinte',  10,   current_date - 15, null,              380, true,  now() - interval '15 days', null);
 
 -- ── Ședințe trecute (pe zilele reale ale grupei) ─────────────────────
 insert into public.sessions (group_id, held_on, topic, created_by)
