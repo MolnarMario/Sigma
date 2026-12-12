@@ -35,7 +35,11 @@ function ro(message: string) {
   return message
 }
 
-export async function POST(request: Request) {
+// Formatul „web handler” al funcțiilor Vercel: un `fetch` exportat implicit.
+export default { fetch: handle }
+
+async function handle(request: Request) {
+  if (request.method !== 'POST') return json(405, { error: 'Folosește POST.' })
   const c = clients()
   if (!c) return json(500, { error: 'Serverul nu e configurat: lipsește SUPABASE_SECRET_KEY.' })
   let body: Body
@@ -56,7 +60,8 @@ async function login(c: Clients, body: Body) {
   const password = typeof body.password === 'string' ? body.password : ''
   if (!/^[1-9]\d{7,14}$/.test(digits) || !password) return json(400, { error: 'Completează telefonul și parola.' })
 
-  // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm fiecare cont cu acest număr.
+  // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm conturile cu acest număr.
+  // Limita ține mică o încercare de ghicire a parolei; cine are mai multe conturi pe același număr intră cu emailul.
   const { data: profiles, error } = await c.admin.from('profiles').select('user_id')
     .eq('phone', '+' + digits).not('user_id', 'is', null).limit(3)
   if (error) return json(500, { error: error.message })

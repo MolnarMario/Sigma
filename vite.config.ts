@@ -18,11 +18,7 @@ function apiRoutes(): Plugin {
         if (!route) return next()
         try {
           const module = await server.ssrLoadModule(`/api/${route}.ts`)
-          const handler = module[req.method ?? 'GET'] as ((request: Request) => Promise<Response>) | undefined
-          if (!handler) {
-            res.statusCode = 405
-            return res.end()
-          }
+          const handler = (module.default as { fetch: (request: Request) => Promise<Response> }).fetch
           const chunks: Buffer[] = []
           for await (const chunk of req) chunks.push(chunk as Buffer)
           const headers = new Headers()
