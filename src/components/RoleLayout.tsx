@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../lib/auth'
+import { Avatar } from './Avatar'
 
 export interface NavItem {
   to: string
@@ -23,13 +24,6 @@ export function RoleLayout({ nav, children }: { nav: NavItem[]; children: ReactN
     await signOut()
     navigate('/', { replace: true })
   }
-  const initials = profile.full_name
-    .split(/\s+/)
-    .filter((w) => w && !w.endsWith('.'))
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join('')
-
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
       isActive ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
@@ -57,9 +51,7 @@ export function RoleLayout({ nav, children }: { nav: NavItem[]; children: ReactN
         </nav>
         <div className="border-t border-slate-200 p-3">
           <div className="flex items-center gap-3 px-2 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-semibold text-brand-700">
-              {initials || '?'}
-            </span>
+            <Avatar name={profile.full_name} kind={profile.role} />
             <div className="min-w-0">
               <p className="truncate text-sm font-medium text-slate-800">{profile.full_name}</p>
               <p className="text-xs text-slate-500">{ROLE_LABEL[profile.role]}</p>
@@ -84,6 +76,7 @@ export function RoleLayout({ nav, children }: { nav: NavItem[]; children: ReactN
               Sigma
             </Link>
             <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={profile.full_name} kind={profile.role} size="sm" />
               <span className="truncate text-sm text-slate-600">{profile.full_name}</span>
               <button type="button" onClick={logout} className="shrink-0 text-sm font-medium text-brand-600">
                 Ieșire

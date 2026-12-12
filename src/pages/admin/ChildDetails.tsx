@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Table } from '../../components/ui'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -51,9 +52,10 @@ function ChildRecord({ id }: { id: string }) {
               !parents.data || linkParent.loading ? <Loading /> :
               <Relations label="Alege un părinte" relation={{ table: 'child_parents', child_id: id }} refresh={refetch}
                 options={parents.data.map(p => ({ id: p.id, name: p.full_name + ' · ' + p.email }))}
-                linked={linkedParents.map(p => ({ id: p.id, content: <>
-                  <strong>{p.full_name}</strong><p className="text-slate-500">{p.email} · {p.phone}</p>
-                </> }))} />}
+                linked={linkedParents.map(p => ({ id: p.id, content: <div className="flex items-start gap-3">
+                  <Avatar name={p.full_name} kind="parinte" />
+                  <div className="min-w-0"><strong>{p.full_name}</strong><p className="text-slate-500">{p.email} · {p.phone}</p></div>
+                </div> }))} />}
           </Card>
           <Card title="Grupe">
             {groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
