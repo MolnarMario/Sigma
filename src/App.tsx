@@ -6,7 +6,6 @@ import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 
 // fiecare zonă se descarcă doar când e deschisă (un părinte nu încarcă tot modulul admin)
-const Home = lazy(() => import('./pages/Home')) // conține KaTeX, care e mare
 const AdminArea = lazy(() => import('./pages/admin/AdminArea'))
 const ProfesorArea = lazy(() => import('./pages/profesor/ProfesorArea'))
 const ParinteArea = lazy(() => import('./pages/parinte/ParinteArea'))
@@ -17,6 +16,9 @@ export default function App() {
   return (
     <Suspense fallback={<FullScreenLoading />}>
       <Routes>
+        {/* pagina principală e login-ul; cine e deja logat e trimis direct în panoul rolului său.
+            /login rămâne pentru link-urile deja trimise utilizatorilor. */}
+        <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
 
         <Route path="/admin/*" element={<RequireRole role="admin"><AdminArea /></RequireRole>} />
@@ -24,7 +26,6 @@ export default function App() {
         <Route path="/parinte/*" element={<RequireRole role="parinte"><ParinteArea /></RequireRole>} />
 
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<Home />} />
           {/* fără cont: elevul deschide link-ul primit de părinte */}
           <Route path="/fisa/:token" element={<Placeholder title="Rezolvare fișă" phase={5} />} />
           <Route path="*" element={<Placeholder title="Pagina nu există" />} />
@@ -49,7 +50,7 @@ function PublicLayout() {
               Panoul meu →
             </Link>
           ) : (
-            <Link to="/login" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            <Link to="/" className="text-sm font-medium text-brand-600 hover:text-brand-700">
               Intră în cont
             </Link>
           )}

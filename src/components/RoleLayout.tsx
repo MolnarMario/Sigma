@@ -21,7 +21,7 @@ export function RoleLayout({ nav, children }: { nav: NavItem[]; children: ReactN
 
   const logout = async () => {
     await signOut()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
   const initials = profile.full_name
     .split(/\s+/)
