@@ -187,6 +187,9 @@ export interface Assignment {
 }
 
 export interface SubmissionView {
+  allow_retry: boolean
+  retry_in_progress: boolean
+  attempt_log: { started_at: Timestamp | null; submitted_at: Timestamp; score: number; max_score: number }[]
   id: Uuid
   assignment_id: Uuid
   child_id: Uuid
@@ -235,11 +238,11 @@ export type GivenAnswer =
   | { value: boolean } // adevarat_fals
 
 export interface ItemState {
-  answer: GivenAnswer
+  answer?: GivenAnswer
   attempts: number
-  correct: boolean
+  correct?: boolean
   done: boolean
-  earned: number
+  earned?: number
 }
 
 export interface FisaItem {
@@ -271,9 +274,9 @@ export interface Fisa {
 }
 
 export interface FisaCheckResult extends ItemState {
-  hint: string | null
-  solution: string | null
-  correct_answer: AnswerKey | null
+  hint?: string | null
+  solution?: string | null
+  correct_answer?: AnswerKey | null
 }
 
 export interface FisaSubmitResult {
