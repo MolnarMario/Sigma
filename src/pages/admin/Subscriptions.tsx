@@ -106,10 +106,14 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
     <Editor {...props} title="Abonament nou" success="Abonament creat" save={async form => {
       if (!member) throw new Error('Alege un copil.')
       // ședințele se scad doar din grupele copilului, deci îl înscriem întâi în grupa aleasă
+      // ignoreDuplicates întoarce doar rândurile inserate acum → știm dacă înscrierea e a noastră
+      let created = false
       if (enroll) {
-        const { error } = await supabase.from('group_members')
+        const { data: rows, error } = await supabase.from('group_members')
           .upsert({ child_id: child, group_id: group }, { onConflict: 'group_id,child_id', ignoreDuplicates: true })
+          .select('child_id')
         if (error) return { data: null, error }
+        created = rows.length > 0
       }
       const result = await supabase.from('subscriptions').insert({
         child_id: child, group_id: group || null, kind, start_date: start,
@@ -118,7 +122,7 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
         price: Number(form.get('price')), ...payment(form.has('paid')),
       }).select('id').single()
       // abonamentul n-a fost creat → nu lăsăm copilul înscris într-o grupă pe care n-a ales-o nimeni
-      if (result.error && enroll) await supabase.from('group_members').delete().match({ child_id: child, group_id: group })
+      if (result.error && created) await supabase.from('group_members').delete().match({ child_id: child, group_id: group })
       return result
     }}>
       {error ? <ErrorBox message={error} onRetry={refetch} /> :
