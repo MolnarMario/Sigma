@@ -115,12 +115,15 @@ export function ProfileEditor({ role, ...props }: EditorProps & { role: 'parinte
       }).select('id').single()
       const chosen = form.getAll('groups').map(String)
       if (created.error || !created.data || !chosen.length) return created
-      const { error } = await supabase.from('groups').update({ teacher_id: created.data.id })
-        .in('id', chosen).is('teacher_id', null)
-      if (!error) return created
-      // fără grupe nu păstrăm nici profilul, ca o nouă încercare să nu dea „email deja folosit”
+      const assigned = await supabase.from('groups').update({ teacher_id: created.data.id })
+        .in('id', chosen).is('teacher_id', null).select('id')
+      if (!assigned.error && assigned.data?.length === chosen.length) return created
+      // fără toate grupele nu păstrăm nici profilul (grupele lui revin la „fără profesor”),
+      // ca o nouă încercare să nu dea „email deja folosit”
       await supabase.from('profiles').delete().eq('id', created.data.id)
-      return { data: null, error }
+      if (assigned.error) return { data: null, error: assigned.error }
+      void groups.refetch()
+      throw new Error('Între timp, unele grupe au primit alt profesor. Am reîncărcat lista; alege din nou.')
     }}>
       <Input label="Nume complet" name="name" required pattern=".*\S.*" />
       <Input label="Email" name="email" type="email" required
