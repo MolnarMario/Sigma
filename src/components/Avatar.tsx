@@ -38,9 +38,12 @@ function initialsOf(name: string): string {
     .join('')
 }
 
+/** Persoană necunoscută (ex. cont șters): gri neutru, ca să nu sugereze un rol greșit. */
+const UNKNOWN_STYLE = 'bg-slate-100 text-slate-500 ring-slate-300'
+
 /**
  * Cerculeț cu inițialele, colorat după rol. E decorativ (numele apare oricum lângă el),
- * dar `title` spune rolul la hover.
+ * dar `title` spune rolul la hover. `kind={null}` = rol necunoscut.
  */
 export function Avatar({
   name,
@@ -49,15 +52,15 @@ export function Avatar({
   className = '',
 }: {
   name: string
-  kind: AvatarKind
+  kind: AvatarKind | null
   size?: keyof typeof SIZE
   className?: string
 }) {
   return (
     <span
       aria-hidden="true"
-      title={AVATAR_LABEL[kind]}
-      className={`grid shrink-0 place-items-center rounded-full font-semibold ring-1 select-none ${SIZE[size]} ${KIND_STYLE[kind]} ${className}`}
+      title={kind ? AVATAR_LABEL[kind] : undefined}
+      className={`grid shrink-0 place-items-center rounded-full font-semibold ring-1 select-none ${SIZE[size]} ${kind ? KIND_STYLE[kind] : UNKNOWN_STYLE} ${className}`}
     >
       {initialsOf(name) || '?'}
     </span>
