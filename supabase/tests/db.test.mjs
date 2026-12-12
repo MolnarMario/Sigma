@@ -163,6 +163,12 @@ await as('admin@sigma.demo', async () => {
     values ('prof.nou@sigma.demo', 'profesor', 'Profesor Nou') returning id`);
   await q('update groups set teacher_id=$1 where id=$2', [teacher.id, group.id]);
   const [parent] = await q(`update profiles set phone='+40700000015' where email='nou.parinte@sigma.demo' returning id, phone`);
+  check('telefon fără prefix respins', await fails(() => q(`update profiles set phone='0722123456' where id=$1`, [parent.id])));
+  check('telefon cu spații respins', await fails(() => q(`update profiles set phone='+40 722 123 456' where id=$1`, [parent.id])));
+  check('același telefon la două profiluri respins', await fails(() =>
+    q(`update profiles set phone='+40700000015' where email='prof.nou@sigma.demo'`)));
+  check('telefon din străinătate acceptat', (await q(
+    `update profiles set phone='+393471234567' where email='prof.nou@sigma.demo' returning id`)).length === 1);
   const kids = await q(`insert into children (full_name, grade) values ('Alex Demo', 5), ('Andra Demo', 5) returning id`);
   for (const child of kids) {
     await q('insert into child_parents (child_id, parent_id) values ($1,$2)', [child.id, parent.id]);
@@ -229,6 +235,18 @@ await as('prof.marin@sigma.demo', async () => {
     q(`insert into assignments (worksheet_id, child_id) values ('60000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001')`)));
   check('Marin NU poate modifica fișa Ionescu', (await q(`update worksheets set title='hack' returning id`)).length === 0);
   check('Marin vede doar submisia lui David', (await q(`select * from submissions`)).length === 1);
+});
+
+// ── încercările de login (doar serverul le vede) ──
+const claims = [];
+for (let i = 0; i < 6; i++) claims.push((await q(`select claim_login_attempt('+40700000002') as ok`))[0].ok);
+check('limita de login: 5 încercări permise, a 6-a refuzată', claims.join() === 'true,true,true,true,true,false', claims.join());
+await as(null, async () => {
+  check('anon NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+  check('anon NU poate rezerva încercări', await fails(() => q(`select claim_login_attempt('+40700000002')`)));
+});
+await as('admin@sigma.demo', async () => {
+  check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
 });
 
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');

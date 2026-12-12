@@ -5,6 +5,7 @@ import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Child, Profile } from '../../lib/types'
 import { gradeOptions, grades, linkStyle, matches } from './admin'
+import { AccountCell, AccountDialog } from './Accounts'
 import { ChildEditor, ProfileEditor } from './Forms'
 
 type ChildRow = Child & { child_parents: { profiles: Pick<Profile, 'full_name'> }[] }
@@ -21,6 +22,7 @@ export default function Children() {
   const parents = useQuery(() => supabase.from('profiles').select('*, child_parents(children(id, full_name))')
     .eq('role', 'parinte').order('full_name').overrideTypes<ParentRow[], { merge: false }>(), [])
   const [showParents, setShowParents] = useState(false)
+  const [account, setAccount] = useState<ParentRow | null>(null)
   const close = () => setDialog(null)
   const rows = children.data?.filter(c => (!grade || String(c.grade) === grade) && matches(c.full_name, search)) ?? []
   const query = showParents ? parents : children
@@ -29,7 +31,7 @@ export default function Children() {
     <>
       <PageHeader title="Elevi și părinți" subtitle="Deschide fișa unui elev pentru a-i asocia părinții și grupele."
         actions={<>
-          <Button variant="secondary" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
+          <Button variant="accent" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
           <Button onClick={() => setDialog('child')}>+ Elev nou</Button>
         </>} />
       <Card padded={false}>
@@ -56,6 +58,7 @@ export default function Children() {
                 { key: 'name', header: 'Părinte', render: p => p.full_name },
                 { key: 'email', header: 'Email', render: p => p.email },
                 { key: 'phone', header: 'WhatsApp', render: p => p.phone ?? '—' },
+                { key: 'account', header: 'Cont', render: p => <AccountCell person={p} onManage={() => setAccount(p)} /> },
                 { key: 'children', header: 'Elevi', render: p => p.child_parents.length ? p.child_parents.map(({ children: c }) =>
                   <Link key={c.id} className={linkStyle + ' block'} to={c.id}>{c.full_name}</Link>) : '—' },
               ]} />
@@ -79,6 +82,8 @@ export default function Children() {
         if (dialog === 'child') navigate('/admin/elevi/' + id)
         else { void children.refetch(); void parents.refetch() }
       }} />}
+      {account && <AccountDialog person={account} onClose={() => setAccount(null)}
+        onDone={() => { setAccount(null); void parents.refetch() }} />}
     </>
   )
 }

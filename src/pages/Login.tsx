@@ -21,24 +21,13 @@ const DEMO_ACCOUNTS: { email: string; role: Role; who: string }[] = [
 ]
 const SHOW_DEMO = import.meta.env.VITE_HIDE_DEMO !== '1'
 
-type Mode = 'login' | 'signup'
-
 export default function Login() {
-  const { loading, session, profile, signIn, signUp } = useAuth()
+  const { loading, session, profile, signIn } = useAuth()
   const location = useLocation()
-  const [mode, setMode] = useState<Mode>('login')
-  const [email, setEmail] = useState('')
+  const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
-  const [password2, setPassword2] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const switchMode = (m: Mode) => {
-    setMode(m)
-    setError(null)
-    setNotice(null)
-  }
 
   if (loading) return <FullScreenLoading />
   if (session && !profile) return <NotLinked />
@@ -53,24 +42,17 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    setNotice(null)
-    if (mode === 'signup' && password !== password2) {
-      setError('Parolele nu coincid.')
-      return
-    }
     setSubmitting(true)
-    const msg = mode === 'login' ? await signIn(email, password) : await signUp(email, password)
+    const msg = await signIn(login, password)
     // la succes, sesiunea apare imediat și componenta face redirect singură
     if (msg) {
       setSubmitting(false)
-      if (msg.startsWith('Ți-am trimis')) setNotice(msg)
-      else setError(msg)
+      setError(msg)
     }
   }
 
   async function demoLogin(demoEmail: string) {
-    setMode('login')
-    setEmail(demoEmail)
+    setLogin(demoEmail)
     setPassword(DEMO_PASSWORD)
     setError(null)
     setSubmitting(true)
@@ -89,27 +71,10 @@ export default function Login() {
       </Link>
 
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div role="tablist" className="mb-5 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm font-medium">
-          {(['login', 'signup'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              type="button"
-              aria-selected={mode === m}
-              onClick={() => switchMode(m)}
-              className={`rounded-md py-1.5 transition-colors ${mode === m ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-            >
-              {m === 'login' ? 'Intră în cont' : 'Creează cont'}
-            </button>
-          ))}
-        </div>
-
-        {mode === 'signup' && (
-          <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
-            Folosește emailul pe care l-ai dat la înscriere. Contul se leagă automat de elevul tău
-            (sau de grupele tale, dacă ești profesor).
-          </p>
-        )}
+        <h1 className="mb-1 text-lg font-semibold text-slate-900">Intră în cont</h1>
+        <p className="mb-5 text-sm text-slate-500">
+          Contul și parola le primești de la administrator. Ai uitat parola? Cere-i una nouă.
+        </p>
 
         {!supabaseConfigured && (
           <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -119,44 +84,28 @@ export default function Login() {
 
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Input
-            label="Email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
+            label="Email sau telefon"
+            type="text"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="nume@exemplu.ro"
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            placeholder="nume@exemplu.ro sau 07xx xxx xxx"
           />
           <Input
             label="Parolă"
             type="password"
-            autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+            autoComplete="current-password"
             required
-            minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint={mode === 'signup' ? 'Cel puțin 6 caractere.' : undefined}
           />
-          {mode === 'signup' && (
-            <Input
-              label="Confirmă parola"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password2}
-              onChange={(e) => setPassword2(e.target.value)}
-            />
-          )}
 
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
-            </p>
-          )}
-          {notice && (
-            <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-              {notice}
             </p>
           )}
 
@@ -165,9 +114,9 @@ export default function Login() {
             size="lg"
             className="w-full"
             loading={submitting}
-            disabled={!email || !password || (mode === 'signup' && !password2)}
+            disabled={!login.trim() || !password}
           >
-            {mode === 'login' ? 'Intră în cont' : 'Creează cont'}
+            Intră în cont
           </Button>
         </form>
       </div>

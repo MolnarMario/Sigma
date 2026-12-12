@@ -1,10 +1,12 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Button, ErrorBox, Input, Modal, Select } from '../../components/ui'
+import { setAccountPassword } from '../../lib/accounts'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Child, Group } from '../../lib/types'
-import { normalizePhone } from '../../lib/whatsapp'
+import { toE164 } from '../../lib/whatsapp'
+import { CredentialsDialog, PasswordField, type Credentials } from './Accounts'
 import { byGrade, gradeOptions, value } from './admin'
 
 export type EditorProps = {
@@ -103,33 +105,47 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
   )
 }
 
-export function ProfileEditor({ role, ...props }: EditorProps & { role: 'parinte' | 'profesor' }) {
+export function ProfileEditor({ role, onSaved, ...props }: EditorProps & { role: 'parinte' | 'profesor' }) {
   const parent = role === 'parinte'
   const groups = useGroupOptions(!parent, true)
+  const [done, setDone] = useState<{ id: string; credentials: Credentials } | null>(null)
+  if (done) return <CredentialsDialog credentials={done.credentials} onClose={() => onSaved(done.id)} />
   return (
-    <Editor {...props} title={parent ? 'Părinte nou' : 'Profesor nou'} success="Profil creat" save={async form => {
-      const phone = normalizePhone(value(form, 'phone'))
-      if ((phone || parent) && !/^[1-9]\d{7,14}$/.test(phone)) throw new Error('Verifică numărul de telefon.')
-      const created = await supabase.from('profiles').insert({
-        role, full_name: value(form, 'name'), email: value(form, 'email').toLowerCase(), phone: phone ? '+' + phone : null,
-      }).select('id').single()
+    <Editor {...props} onSaved={() => {}} title={parent ? 'Părinte nou' : 'Profesor nou'} success="Cont creat" save={async form => {
+      const phone = toE164(value(form, 'phone'))
+      if (parent && !phone) throw new Error('Verifică numărul de telefon.')
+      const row = { role, full_name: value(form, 'name'), email: value(form, 'email').toLowerCase(), phone: phone || null }
+      const created = await supabase.from('profiles').insert(row).select('id').single()
+      if (created.error || !created.data) return created
+      // Orice pas care eșuează după crearea profilului îl anulează (grupele lui revin la „fără profesor”),
+      // ca o nouă încercare să nu dea „email deja folosit”.
+      const undo = () => supabase.from('profiles').delete().eq('id', created.data.id)
       const chosen = form.getAll('groups').map(String)
-      if (created.error || !created.data || !chosen.length) return created
-      const assigned = await supabase.from('groups').update({ teacher_id: created.data.id })
-        .in('id', chosen).is('teacher_id', null).select('id')
-      if (!assigned.error && assigned.data?.length === chosen.length) return created
-      // fără toate grupele nu păstrăm nici profilul (grupele lui revin la „fără profesor”),
-      // ca o nouă încercare să nu dea „email deja folosit”
-      await supabase.from('profiles').delete().eq('id', created.data.id)
-      if (assigned.error) return { data: null, error: assigned.error }
-      void groups.refetch()
-      throw new Error('Între timp, unele grupe au primit alt profesor. Am reîncărcat lista; alege din nou.')
+      if (chosen.length) {
+        const assigned = await supabase.from('groups').update({ teacher_id: created.data.id })
+          .in('id', chosen).is('teacher_id', null).select('id')
+        if (assigned.error || assigned.data.length !== chosen.length) {
+          await undo()
+          if (assigned.error) return { data: null, error: assigned.error }
+          void groups.refetch()
+          throw new Error('Între timp, unele grupe au primit alt profesor. Am reîncărcat lista; alege din nou.')
+        }
+      }
+      const password = String(form.get('password') ?? '')
+      const account = await setAccountPassword(created.data.id, password)
+      if (account.error) {
+        await undo()
+        throw new Error(account.error)
+      }
+      setDone({ id: created.data.id, credentials: { name: row.full_name, email: row.email, phone: row.phone, password } })
+      return created
     }}>
       <Input label="Nume complet" name="name" required pattern=".*\S.*" />
       <Input label="Email" name="email" type="email" required
-        hint="Pentru acces, persoana își creează cont cu această adresă de email (contul se leagă automat de profil)." />
+        hint="Cu emailul sau cu telefonul și parola de mai jos se intră în cont." />
       <Input label={parent ? 'Telefon WhatsApp' : 'Telefon (opțional)'} name="phone" type="tel"
-        placeholder="07xx xxx xxx" pattern="[+0-9 .\(\)\-]+" required={parent} />
+        placeholder="07xx xxx xxx sau +39 347 …" pattern="[+0-9 .\(\)\-]+" required={parent}
+        hint="Număr din România: 07xx xxx xxx. Din străinătate: cu prefixul țării, de ex. +39 sau +44." />
       {!parent && (groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> : (
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-slate-700">Grupe atribuite (opțional)</legend>
@@ -144,6 +160,7 @@ export function ProfileEditor({ role, ...props }: EditorProps & { role: 'parinte
             </div>}
         </fieldset>
       ))}
+      <PasswordField />
     </Editor>
   )
 }
