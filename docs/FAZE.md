@@ -60,9 +60,10 @@ După orice modificare de SQL: `npm run test:db`.
 
 ### Sarcini
 - [x] `AuthProvider` (context React): sesiunea Supabase + profilul (`profiles` unde `user_id = auth.uid()`)
-- [x] Pagina `/login`: email + parolă (`supabase.auth.signInWithPassword`), mesaje de eroare în română
-- [x] „Creează cont” (`signUp`). Merge doar cu emailul introdus de admin;
-      alt email primește ecranul „Contul tău nu e asociat, contactează administratorul” (cu „Verifică din nou”)
+- [x] Pagina `/login`: email **sau telefon** + parolă, mesaje de eroare în română. Telefonul trece prin
+      `api/account.ts`, care întoarce sesiunea doar dacă parola e corectă
+- [x] Fără înregistrare liberă: conturile le creează adminul, cu parolă, deja confirmate (`api/account.ts`).
+      Un cont vechi fără profil primește ecranul „Contul tău nu e asociat” (cu „Verifică din nou”)
 - [x] Redirect după login, în funcție de rol: `admin → /admin`, `profesor → /profesor`, `parinte → /parinte`
 - [x] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la `/login` și apoi înapoi
 - [x] Layout per rol: meniu lateral pe desktop, tab-uri pe mobil, numele utilizatorului, buton „Ieșire”
@@ -163,8 +164,8 @@ direct în fișa elevului. Acolo poți crea sau asocia părinți, adăuga elevul
 Din **Evenimente**, invită grupa și deschide **Vezi confirmările**. Reminderele de plată intră în
 lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
-> **De știut:** un părinte sau profesor nou adăugat de admin își face cont cu **același email**
-> (pagina de login, „Creează cont”) și e legat automat de profil.
+> **De știut:** la „Profesor nou” / „Părinte nou” adminul setează și parola; contul e activ imediat, iar
+> datele de intrare se trimit pe WhatsApp. „Resetează parola” din listă rezolvă parolele uitate.
 
 ---
 
@@ -304,5 +305,5 @@ eveniment nou, fișă nouă, rezultat fișă.
 | Elevul **nu are cont**; rezolvă prin link unic | tema are doar 3 roluri; link-ul ajunge la părinte pe WhatsApp, deci e flux natural |
 | Consumul abonamentului e un **trigger** | nu poate fi uitat sau dublat, indiferent ce face frontend-ul |
 | Notificările trec printr-un **outbox** | demo „simulare explicită” cu link `wa.me` acum, API real mai târziu, fără schimbări în baza de date |
-| Adminul creează profilul, persoana își face cont cu același email | nimeni nu își alege singur rolul; nu trebuie chei secrete în browser |
+| Adminul creează contul cu parolă, prin `api/account.ts` | fără emailuri de confirmare; nimeni nu își alege singur rolul; cheia secretă stă doar pe server |
 | Cheile de răspuns rămân în baza de date | elevul nu poate „trișa” din DevTools |

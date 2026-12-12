@@ -1,8 +1,10 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { accountApi } from '../lib/accounts'
 import { AuthContext, authErrorRo, type AuthState } from '../lib/auth'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import type { Profile } from '../lib/types'
+import { normalizePhone } from '../lib/whatsapp'
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle()
@@ -51,17 +53,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+  /** `login` e emailul sau telefonul din profil. Telefonul trece prin server (api/account.ts). */
+  const signIn = useCallback(async (login: string, password: string) => {
+    const id = login.trim()
+    if (id.includes('@')) {
+      const { error } = await supabase.auth.signInWithPassword({ email: id.toLowerCase(), password })
+      return error ? authErrorRo(error.message) : null
+    }
+    const phone = normalizePhone(id)
+    if (!/^[1-9]\d{7,14}$/.test(phone)) return 'Scrie un email sau un număr de telefon valid.'
+    const tokens = await accountApi<{ access_token: string; refresh_token: string }>({ action: 'login', phone, password })
+    if (tokens.data === null) return tokens.error
+    const { error } = await supabase.auth.setSession(tokens.data)
     return error ? authErrorRo(error.message) : null
-  }, [])
-
-  const signUp = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password })
-    if (error) return authErrorRo(error.message)
-    // Cu „Confirm email” activ, Supabase nu întoarce sesiune (și nici eroare pentru email deja folosit).
-    if (!data.session) return 'Ți-am trimis un email de confirmare. După confirmare, intră în cont de aici.'
-    return null
   }, [])
 
   const signOut = useCallback(async () => {
@@ -73,8 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session])
 
   const value = useMemo<AuthState>(
-    () => ({ loading, session, profile, signIn, signUp, signOut, reloadProfile }),
-    [loading, session, profile, signIn, signUp, signOut, reloadProfile],
+    () => ({ loading, session, profile, signIn, signOut, reloadProfile }),
+    [loading, session, profile, signIn, signOut, reloadProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
