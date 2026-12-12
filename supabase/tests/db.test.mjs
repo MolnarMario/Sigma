@@ -120,7 +120,11 @@ check('ștergerea ședinței restituie ședința (Ana 6/8)',
 // ── RLS: părinte ──
 await as('parinte.popescu@sigma.demo', async () => {
   const kids = await q(`select full_name from children order by 1`);
-  check('Popescu vede doar Ana și Matei', kids.length === 2, kids.map((k) => k.full_name).join(', '));
+  check('Popescu vede doar Ana și Matei', kids.map(k => k.full_name).join(', ') === 'Ana Popescu, Matei Popescu');
+  for (const table of ['attendance', 'v_subscriptions', 'v_submissions', 'submissions', 'event_rsvps']) {
+    check(`Popescu nu vede datele Sofiei din ${table}`, (await q(
+      `select 1 from ${table} where child_id='20000000-0000-0000-0000-000000000002'`)).length === 0);
+  }
   check('Popescu vede 2 abonamente', (await q(`select * from v_subscriptions`)).length === 2);
   check('Popescu NU vede feedback-ul Sofiei', (await q(`select * from feedback where child_id='20000000-0000-0000-0000-000000000002'`)).length === 0);
   check('Popescu vede doar notificările lui', (await q(`select distinct recipient_id from notifications`)).every((r) => r.recipient_id === '10000000-0000-0000-0000-000000000011'));
@@ -131,7 +135,12 @@ await as('parinte.popescu@sigma.demo', async () => {
   check('Popescu vede evenimentele la care e invitat un elev (3)', evs.length === 3);
   check('Popescu NU poate confirma Matei la atelier (neinvitat)', await fails(() =>
     q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000006', 'particip')`)));
-  await q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000006', 'particip')`);
+  for (const response of ['nu_particip', 'particip']) {
+    const [saved] = await q(`insert into event_rsvps (event_id, child_id, response)
+      values ('50000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000006', $1)
+      on conflict (event_id, child_id) do update set response=excluded.response returning response`, [response]);
+    check('Popescu salvează răspunsul ' + response, saved.response === response);
+  }
   check('Popescu NU poate confirma pentru Sofia', await fails(() =>
     q(`insert into event_rsvps (event_id, child_id, response) values ('50000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000002', 'particip')`)));
   check('Popescu NU își poate schimba rolul', await fails(() => q(`update profiles set role='admin' where user_id=auth.uid()`)));
@@ -144,6 +153,9 @@ check('RSVP valid salvat cu responded_by', (await q(
 
 // ── admin ──
 await as('admin@sigma.demo', async () => {
+  const confirmations = await q(`select response from event_rsvps
+    where event_id='50000000-0000-0000-0000-000000000002' and child_id='20000000-0000-0000-0000-000000000006'`);
+  check('Admin vede confirmarea actualizată pentru Matei', confirmations.length === 1 && confirmations[0].response === 'particip');
   check('Admin vede toți elevii (7)', (await q(`select * from children`)).length === 7);
   check('Admin vede toate abonamentele (7)', (await q(`select * from subscriptions`)).length === 7);
   const p = (await q(`insert into profiles (email, role, full_name) values ('  Nou.Parinte@Sigma.demo ', 'parinte', 'Părinte Nou') returning email`))[0];

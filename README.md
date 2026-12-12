@@ -154,6 +154,12 @@ Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[do
 - [x] **1. Fundația:** login, rutare pe rol, layout, componente comune
 - [x] **2. Admin:** panou, elevi și părinți, profesori, grupe, abonamente, plăți și evenimente
 - [ ] **3. Profesor:** prezență rapidă, feedback
-- [ ] **4. Părinte:** situație elev, confirmare evenimente
+- [x] **4. Părinte:** situație elev, confirmare evenimente
 - [ ] **5. Fișe interactive:** editor, rezolvare, scoruri
 - [ ] **6. Notificări + finisare:** outbox WhatsApp, scriptul demo-ului
+
+### Verificare manuală pentru modulul Părinte
+
+1. Intră cu `parinte.popescu@sigma.demo`. În „Elevii mei” apar doar Ana și Matei. Verifică abonamentul și feedback-ul Anei, apoi selectează-l pe Matei. Sofia Dumitru nu trebuie să apară în datele familiei.
+2. Deschide o invitație din „Notificările mele”. Verifică numele elevului invitat, alege „Nu particip”, apoi „Particip”. Reîncarcă pagina și verifică dacă s-a păstrat ultimul răspuns.
+3. Intră cu `admin@sigma.demo` și deschide „Evenimente” → „Vezi confirmările” pentru același eveniment. Elevul trebuie să apară o singură dată, cu răspunsul „Particip”.
