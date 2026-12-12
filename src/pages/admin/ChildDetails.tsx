@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Attendance, Child, Feedback, Group, Profile, Session } from '../../lib/types'
-import { date, grades, linkStyle, schedule } from './admin'
+import { byGrade, date, grades, linkStyle, schedule } from './admin'
 import { ChildEditor, ProfileEditor } from './Forms'
 import Relations from './Relations'
 import { SubscriptionList } from './Subscriptions'
@@ -59,7 +59,7 @@ function ChildRecord({ id }: { id: string }) {
             {groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
               !groups.data ? <Loading /> :
               <Relations label="Alege o grupă" relation={{ table: 'group_members', child_id: id }} refresh={refetch}
-                options={groups.data.map(g => ({ id: g.id, name: g.name }))}
+                options={byGrade(groups.data, child.grade).map(g => ({ id: g.id, name: g.name }))}
                 linked={child.group_members.map(({ groups: g }) => ({ id: g.id, content: <>
                   <strong>{g.name}</strong><p className="text-slate-500">{schedule(g)}</p>
                 </> }))} />}
