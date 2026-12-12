@@ -13,6 +13,8 @@ type Body = Record<string, unknown>
 type Clients = { admin: ReturnType<typeof createClient>; anon: () => ReturnType<typeof createClient> }
 
 const MIN_PASSWORD = 8 // la fel ca în src/lib/accounts.ts
+const MAX_FAILURES = 5 // încercări greșite pe număr de telefon…
+const WINDOW_MINUTES = 15 // …în acest interval (vezi migrația login_attempts)
 const json = (status: number, body: unknown) => Response.json(body, { status })
 
 function clients(): Clients | null {
@@ -59,20 +61,35 @@ async function login(c: Clients, body: Body) {
     .replace(/^00/, '').replace(/^0/, '40')
   const password = typeof body.password === 'string' ? body.password : ''
   if (!/^[1-9]\d{7,14}$/.test(digits) || !password) return json(400, { error: 'Completează telefonul și parola.' })
+  const phone = '+' + digits
+
+  // Supabase Auth vede doar IP-ul serverului, deci limităm noi încercările, pe număr de telefon.
+  const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString()
+  const attempts = await c.admin.from('login_attempts').select('*', { count: 'exact', head: true })
+    .eq('phone', phone).gte('at', since)
+  if (attempts.error) console.error('[api/account] login_attempts:', attempts.error.message) // migrația lipsește?
+  else if ((attempts.count ?? 0) >= MAX_FAILURES)
+    return json(429, { error: `Prea multe încercări greșite. Încearcă din nou peste ${WINDOW_MINUTES} minute sau intră cu emailul.` })
 
   // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm conturile cu acest număr.
   // Limita ține mică o încercare de ghicire a parolei; cine are mai multe conturi pe același număr intră cu emailul.
   const { data: profiles, error } = await c.admin.from('profiles').select('user_id')
-    .eq('phone', '+' + digits).not('user_id', 'is', null).limit(3)
+    .eq('phone', phone).not('user_id', 'is', null).limit(3)
   if (error) return json(500, { error: error.message })
   for (const { user_id } of profiles as { user_id: string }[]) {
     const { data: found } = await c.admin.auth.admin.getUserById(user_id)
     const email = found.user?.email
     if (!email) continue
     const { data, error: failed } = await c.anon().auth.signInWithPassword({ email, password })
-    if (data.session) return json(200, { access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+    if (data.session) {
+      await c.admin.from('login_attempts').delete().eq('phone', phone)
+      return json(200, { access_token: data.session.access_token, refresh_token: data.session.refresh_token })
+    }
     if (failed && !/invalid login credentials/i.test(failed.message)) return json(400, { error: ro(failed.message) })
   }
+  // fiecare greșeală contează, inclusiv pentru numere fără cont (altfel s-ar afla care numere au cont)
+  await c.admin.from('login_attempts').insert({ phone } as never)
+  await c.admin.from('login_attempts').delete().eq('phone', phone).lt('at', since)
   return json(401, { error: 'Telefon sau parolă greșită.' })
 }
 

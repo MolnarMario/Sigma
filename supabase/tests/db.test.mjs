@@ -231,5 +231,14 @@ await as('prof.marin@sigma.demo', async () => {
   check('Marin vede doar submisia lui David', (await q(`select * from submissions`)).length === 1);
 });
 
+// ── încercările de login (doar serverul le vede) ──
+await q(`insert into login_attempts (phone) values ('+40700000002')`);
+await as(null, async () => {
+  check('anon NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+});
+await as('admin@sigma.demo', async () => {
+  check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+});
+
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');
 process.exit(failures ? 1 : 0);
