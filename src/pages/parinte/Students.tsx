@@ -14,19 +14,20 @@ export default function Students() {
   const [selected, setSelected] = useState('')
   const { data, error, refetch } = useQuery(() => supabase.from('children')
     .select('id, full_name, grade').order('full_name').overrideTypes<Student[], { merge: false }>(), [])
-  if (error) return <ErrorBox message={error} onRetry={refetch} />
-  if (!data) return <Loading />
-  const student = data.find(s => s.id === selected) ?? data[0]
-  if (!student) return <EmptyState title="Nu ai elevi asociați contului" />
+  const student = data?.find(s => s.id === selected) ?? data?.[0]
   return <>
-    <PageHeader title="Copiii mei" actions={<Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
-    {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
-      {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
-        className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
-        {s.full_name}<span className="block text-xs font-normal">Clasa {grades[s.grade]}</span>
-      </button>)}
-    </div>}
-    <StudentDetails key={student.id} student={student} />
+    <PageHeader title="Copiii mei" actions={student &&
+      <Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
+    {error ? <ErrorBox message={error} onRetry={refetch} /> : !data ? <Loading /> :
+      !student ? <EmptyState title="Nu ai copii asociați contului" /> : <>
+        {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
+          {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
+            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
+            {s.full_name}<span className="block text-xs font-normal">Clasa {grades[s.grade]}</span>
+          </button>)}
+        </div>}
+        <StudentDetails key={student.id} student={student} />
+      </>}
   </>
 }
 
