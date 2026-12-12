@@ -5,7 +5,7 @@ import { Button, ErrorBox, Input, Loading, Select, Textarea } from '../../compon
 import { useMutation } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { AnswerKey, ItemKind, WorksheetItem } from '../../lib/types'
-import { generate, TemplateError, type Template, type TemplateVar, type Variant } from '../../lib/template'
+import { generate, hasPlaceholders, TemplateError, type Template, type TemplateVar, type Variant } from '../../lib/template'
 
 const MathField = lazy(() => import('../../components/MathField'))
 
@@ -151,6 +151,8 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
     let variants: Variant[] = []
     if (get('prompt').includes('\\placeholder')) return setError('Completează formula din enunț.')
     if (!get('prompt') || !get('solution')) return setError('Completează enunțul și soluția.')
+    if (!templated && ['prompt', 'hint', 'solution'].some(n => hasPlaceholders(get(n))))
+      return setError('Fără valori generate, scoate expresiile [[…]] din enunț, indiciu și soluție (sau bifează „Valori generate”).')
     switch (kind) {
       case 'numeric':
         if (templated) {
