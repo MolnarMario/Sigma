@@ -10,7 +10,7 @@ Plan de dezvoltare pentru tema **„Aplicație de gestiune educațională”** (
 |---|---|---|---|---|
 | 0 | [Setup](#faza-0--setup) | M | — | ✅ gata |
 | 1 | [Fundația: login și roluri](#faza-1--fundația-login-și-roluri) | S | 0 | ✅ gata |
-| 2 | [Modul Admin](#faza-2--modul-admin-obligatoriu) | L | 1 | ⬜ |
+| 2 | [Modul Admin](#faza-2--modul-admin-obligatoriu) | L | 1 | ✅ gata |
 | 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ⬜ |
 | 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ⬜ |
 | 5 | [Fișe interactive](#faza-5--fișe-interactive) | L | 1 | ⬜ |
@@ -121,39 +121,47 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 
 ## Faza 2 — Modul Admin (obligatoriu)
 
+✅ **Gata**
+
 **Obiectiv:** adminul gestionează tot și vede dintr-o privire ce trebuie rezolvat.
 
 ### Sarcini
 **Dashboard** (`/admin`), din view-ul `v_admin_dashboard`
-- [ ] Carduri: copii activi, abonamente care expiră curând, expirate, neachitate (număr și sumă)
-- [ ] Liste rapide: „expiră curând” și „neachitate”, din `v_subscriptions` cu `status`, `sessions_left`, `days_left`
-- [ ] Buton **„Trimite reminder de plată”**: inserează în `notifications` (`kind = 'reminder_plata'`)
+- [x] Carduri: copii activi, abonamente care expiră curând, expirate, neachitate (număr și sumă)
+- [x] Liste rapide: „expiră curând” și „neachitate”, din `v_subscriptions` cu `status`, `sessions_left`, `days_left`
+- [x] Buton **„Trimite reminder de plată”**: inserează în `notifications` (`kind = 'reminder_plata'`)
 
 **Copii și părinți** (`/admin/copii`)
-- [ ] Listă cu căutare și filtru pe clasă; adăugare/editare copil (nume, clasă, activ)
-- [ ] Adăugare părinte (nume, email, telefon WhatsApp) în `profiles` cu `role = 'parinte'`
-- [ ] Legare părinte ↔ copil (`child_parents`); un părinte poate avea mai mulți copii
-- [ ] Pagina copilului: grupe, abonamente, istoricul prezențelor, feedback
+- [x] Listă cu căutare și filtru pe clasă; adăugare/editare copil (nume, clasă, activ)
+- [x] Adăugare părinte (nume, email, telefon WhatsApp) în `profiles` cu `role = 'parinte'`
+- [x] Legare părinte ↔ copil (`child_parents`); un părinte poate avea mai mulți copii
+- [x] Pagina copilului: grupe, abonamente, istoricul prezențelor, feedback
 
 **Profesori** (`/admin/profesori`)
-- [ ] Adăugare profesor (`profiles`, `role = 'profesor'`) și grupele atribuite
+- [x] Adăugare profesor (`profiles`, `role = 'profesor'`) și grupele atribuite
 
 **Grupe** (`/admin/grupe`)
-- [ ] Creare/editare: nume („Clasa a V-a – grupa 1”), clasă, profesor, zile (`weekdays`), oră început/sfârșit
-- [ ] Adăugare/scoatere copii (`group_members`)
+- [x] Creare/editare: nume („Clasa a V-a – grupa 1”), clasă, profesor, zile (`weekdays`), oră început/sfârșit
+- [x] Adăugare/scoatere copii (`group_members`)
 
 **Abonamente** (`/admin/abonamente`)
-- [ ] Creare: tip `sedinte` (N ședințe) sau `perioada` (de la/până la), preț, dată de început, grupă (opțional)
-- [ ] Marcare achitat/neachitat (`paid`, `paid_at`)
-- [ ] Afișare consum: `sessions_used / sessions_total` + badge de stare. **Nu se editează manual**, îl calculează trigger-ul
+- [x] Creare: tip `sedinte` (N ședințe) sau `perioada` (de la/până la), preț, dată de început, grupă (opțional)
+- [x] Marcare achitat/neachitat (`paid`, `paid_at`)
+- [x] Afișare consum: `sessions_used / sessions_total` + badge de stare. **Nu se editează manual**, îl calculează trigger-ul
 
 **Evenimente** (`/admin/evenimente`)
-- [ ] Creare: titlu, tip (atelier, concurs, serbare), dată și oră, locație, descriere, grupe invitate (`event_groups`)
-- [ ] Lista confirmărilor pe eveniment (`event_rsvps`): particip / nu particip / fără răspuns
+- [x] Creare: titlu, tip (atelier, concurs, serbare), dată și oră, locație, descriere, grupe invitate (`event_groups`)
+- [x] Lista confirmărilor pe eveniment (`event_rsvps`): particip / nu particip / fără răspuns
 
 ### Gata când
 Primul punct din scenariul de demo merge cap-coadă: adminul creează o grupă, atribuie un profesor, adaugă copii
 și părinți, apoi configurează un abonament și un eveniment.
+
+Din **Grupe**, creează o grupă cu orar. Dacă profesorul nu are încă profil, lasă grupa fără profesor,
+apoi folosește **Profesori → Profesor nou → Atribuie grupă**. Din **Copii și părinți → Copil nou** ajungi
+direct în fișa copilului. Acolo poți crea sau asocia părinți, adăuga copilul în grupă și crea abonamentul.
+Din **Evenimente**, invită grupa și deschide **Vezi confirmările**. Reminderele de plată intră în
+lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 > **De știut:** un părinte sau profesor nou adăugat de admin își face cont cu **același email**
 > (pagina de login, „Creează cont”) și e legat automat de profil.

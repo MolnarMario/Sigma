@@ -147,18 +147,21 @@ export function Table<T>({
   rowKey,
   onRowClick,
   empty,
+  stackOnNarrow,
 }: {
   columns: Column<T>[]
   rows: T[]
   rowKey: (row: T) => string
   onRowClick?: (row: T) => void
   empty?: ReactNode
+  /** Afișează etichetele lângă valori când cardul este prea îngust pentru tabel. */
+  stackOnNarrow?: boolean
 }) {
   if (rows.length === 0 && empty) return <>{empty}</>
   return (
-    <div className="overflow-x-auto">
+    <div className={cx('overflow-x-auto', stackOnNarrow && '@container/table')}>
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-500 uppercase @max-2xl/table:sr-only">
           <tr>
             {columns.map((c) => (
               <th key={c.key} scope="col" className={cx('px-4 py-2.5 whitespace-nowrap', c.className)}>
@@ -167,16 +170,19 @@ export function Table<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-slate-100 @max-2xl/table:block">
           {rows.map((r) => (
             <tr
               key={rowKey(r)}
               onClick={onRowClick ? () => onRowClick(r) : undefined}
-              className={onRowClick ? 'cursor-pointer hover:bg-brand-50/60' : undefined}
+              className={cx('@max-2xl/table:block @max-2xl/table:py-3', onRowClick && 'cursor-pointer hover:bg-brand-50/60')}
             >
               {columns.map((c) => (
-                <td key={c.key} className={cx('px-4 py-3', c.className)}>
-                  {c.render(r)}
+                <td key={c.key} className={cx('px-4 py-3 @max-2xl/table:flex @max-2xl/table:items-baseline @max-2xl/table:justify-between @max-2xl/table:gap-4 @max-2xl/table:py-1', c.className)}>
+                  {stackOnNarrow ? <>
+                    <span className="hidden shrink-0 text-xs text-slate-500 @max-2xl/table:block" aria-hidden="true">{c.header}</span>
+                    <div className="@max-2xl/table:text-right @max-2xl/table:wrap-anywhere">{c.render(r)}</div>
+                  </> : c.render(r)}
                 </td>
               ))}
             </tr>
