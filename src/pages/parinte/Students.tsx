@@ -1,0 +1,92 @@
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader, SubscriptionBadge } from '../../components/ui'
+import { useQuery, type QueryState } from '../../lib/query'
+import { supabase } from '../../lib/supabase'
+import type { Attendance, Child, Feedback, Session, SubmissionView, SubscriptionView } from '../../lib/types'
+import { date, grades, linkStyle, remaining } from '../admin/admin'
+
+type Student = Pick<Child, 'id' | 'full_name' | 'grade'>
+type Mark = Pick<Attendance, 'session_id' | 'status'> & { sessions: Pick<Session, 'held_on' | 'topic'> | null }
+type Note = Pick<Feedback, 'id' | 'body' | 'created_at'> & { profiles: { full_name: string } | null }
+
+export default function Students() {
+  const [selected, setSelected] = useState('')
+  const { data, error, refetch } = useQuery(() => supabase.from('children')
+    .select('id, full_name, grade').order('full_name').overrideTypes<Student[], { merge: false }>(), [])
+  if (error) return <ErrorBox message={error} onRetry={refetch} />
+  if (!data) return <Loading />
+  const student = data.find(s => s.id === selected) ?? data[0]
+  if (!student) return <EmptyState title="Nu ai elevi asociați contului" />
+  return <>
+    <PageHeader title="Elevii mei" actions={<Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
+    {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
+      {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
+        className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
+        {s.full_name}<span className="block text-xs font-normal">Clasa {grades[s.grade]}</span>
+      </button>)}
+    </div>}
+    <StudentDetails key={student.id} student={student} />
+  </>
+}
+
+function Rows<T>({ query, children }: { query: QueryState<T[]>; children: (row: T) => ReactNode }) {
+  if (query.error) return <ErrorBox message={query.error} onRetry={query.refetch} />
+  if (!query.data) return <Loading />
+  if (!query.data.length) return <p className="text-sm text-slate-500">Nicio înregistrare încă.</p>
+  return <div className="divide-y divide-slate-100 [&>*]:py-3">{query.data.map(children)}</div>
+}
+
+function StudentDetails({ student }: { student: Student }) {
+  const { id } = student
+  const subscriptions = useQuery(() => supabase.from('v_subscriptions').select('*').eq('child_id', id)
+    .order('start_date', { ascending: false }).overrideTypes<SubscriptionView[], { merge: false }>(), [id])
+  const feedback = useQuery(() => supabase.from('feedback').select('id, body, created_at, profiles(full_name)')
+    .eq('child_id', id).order('created_at', { ascending: false }).overrideTypes<Note[], { merge: false }>(), [id])
+  const marks = useQuery(() => supabase.from('attendance').select('session_id, status, sessions(held_on, topic)')
+    .eq('child_id', id).order('sessions(held_on)', { ascending: false }).overrideTypes<Mark[], { merge: false }>(), [id])
+  const sheets = useQuery(async () => {
+    const [results, links] = await Promise.all([
+      supabase.from('v_submissions').select('*').eq('child_id', id).order('due_at')
+        .overrideTypes<SubmissionView[], { merge: false }>(),
+      supabase.from('submissions').select('id, token').eq('child_id', id)
+        .overrideTypes<{ id: string; token: string }[], { merge: false }>(),
+    ])
+    const tokens = new Map(links.data?.map(s => [s.id, s.token]))
+    return { data: results.data?.map(s => ({ ...s, token: tokens.get(s.id) })) ?? null, error: results.error ?? links.error }
+  }, [id])
+  return <div className="grid items-start gap-5 lg:grid-cols-2">
+    <Card title={student.full_name} actions={<Badge tone="brand">Clasa {grades[student.grade]}</Badge>}>
+      <h3 className="text-sm font-medium text-slate-500">Abonamente</h3>
+      <Rows query={subscriptions}>{s => <div key={s.id}>
+        <p className="text-xl font-bold text-brand-700">{remaining(s)}</p>
+        <p className="my-2 text-sm">Din {date(s.start_date)}{s.end_date && ' până la ' + date(s.end_date)}</p>
+        <div className="flex flex-wrap gap-1"><SubscriptionBadge status={s.status} paid={s.paid} />
+          {s.paid && <Badge tone="green">Achitat</Badge>}</div>
+      </div>}</Rows>
+    </Card>
+    <Card title="Feedback de la profesori">
+      <Rows query={feedback}>{f => <div key={f.id}>
+        <p className="mb-1 text-sm text-slate-500">{f.profiles?.full_name ?? 'Profesor'} · {date(f.created_at)}</p>
+        <p className="wrap-anywhere whitespace-pre-wrap">{f.body}</p>
+      </div>}</Rows>
+    </Card>
+    <Card title="Fișe primite">
+      <Rows query={sheets}>{s => <div key={s.id}>
+        <h3 className="font-semibold">{s.worksheet_title}</h3>
+        <p className="my-1 text-sm">{s.due_at ? 'Termen: ' + new Date(s.due_at).toLocaleString('ro-RO') : 'Fără termen'}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge tone="brand">{s.score != null ? 'Scor: ' + s.score + ' / ' + s.max_score : s.started_at ? 'În lucru' : 'Neîncepută'}</Badge>
+          {s.token && <Link className={linkStyle} to={'/fisa/' + encodeURIComponent(s.token)}>Deschide fișa</Link>}
+        </div>
+      </div>}</Rows>
+    </Card>
+    <Card title="Prezențe">
+      <Rows query={marks}>{m => <div key={m.session_id} className="flex items-center justify-between gap-3">
+        <div>{m.sessions ? date(m.sessions.held_on) : 'Ședință'}
+          <p className="text-sm text-slate-500">{m.sessions?.topic}</p></div>
+        {m.status === 'prezent' ? <Badge tone="green">Prezent</Badge> : <Badge tone="red">Absent</Badge>}
+      </div>}</Rows>
+    </Card>
+  </div>
+}
