@@ -52,11 +52,11 @@ Pagina principală trebuie să arate „✓ Conectat. Fișa demo «Fracții – 
 | Email | Rol | Vede |
 |---|---|---|
 | `admin@sigma.demo` | Admin | tot |
-| `prof.ionescu@sigma.demo` | Profesor | Clasa a V-a – grupa 1, Clasa a VIII-a – pregătire EN |
+| `prof.ionescu@sigma.demo` | Profesor | Clasa a V-a – grupa 1, Clasa a IV-a – grupa 1 |
 | `prof.marin@sigma.demo` | Profesor | Clasa a VI-a – grupa 1 |
-| `parinte.popescu@sigma.demo` | Părinte | Ana (V) și Matei (VIII) |
+| `parinte.popescu@sigma.demo` | Părinte | Ana (V) și Matei (IV) |
 | `parinte.dumitru@sigma.demo` | Părinte | Sofia (V), abonament neachitat |
-| `parinte.stan@sigma.demo` | Părinte | David (VI) și Teodora (VIII) |
+| `parinte.stan@sigma.demo` | Părinte | David (VI) și Teodora (IV) |
 | `parinte.georgescu@sigma.demo` | Părinte | Irina (V) și Luca (VI), abonament expirat |
 
 Parola: `sigma2026`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia`, `/fisa/demo-irina` (rezolvată deja).

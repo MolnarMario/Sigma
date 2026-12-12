@@ -7,7 +7,7 @@ import { useToast } from '../../lib/toast'
 import type { Child, Group } from '../../lib/types'
 import { toE164 } from '../../lib/whatsapp'
 import { CredentialsDialog, PasswordField, type Credentials } from './Accounts'
-import { byGrade, gradeOptions, today, value } from './admin'
+import { byGrade, gradeOptions, groupGradeOptions, today, value } from './admin'
 
 export type EditorProps = {
   onClose: () => void
@@ -46,16 +46,19 @@ export function Editor({ title, children, save, onClose, onSaved, success }: Edi
   )
 }
 
-export function GradeSelect({ grade, empty, onChange }: {
+export function GradeSelect({ grade, empty, forGroup, onChange }: {
   grade?: number | null
   empty?: string
+  /** grupele se fac doar pentru clasele 0–VI */
+  forGroup?: boolean
   onChange?: (grade: string) => void
 }) {
   return (
     <Select label="Clasă" name="grade" defaultValue={grade ?? ''} required={!empty}
+      hint={forGroup ? 'Clasele VII și VIII nu au grupe deocamdată.' : undefined}
       onChange={onChange && (e => onChange(e.target.value))}>
       <option value="">{empty ?? 'Alege clasa'}</option>
-      {gradeOptions.map(g => <option key={g.grade} value={g.grade}>{g.name}</option>)}
+      {(forGroup ? groupGradeOptions : gradeOptions).map(g => <option key={g.grade} value={g.grade}>{g.name}</option>)}
     </Select>
   )
 }
