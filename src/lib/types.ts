@@ -40,6 +40,11 @@ export interface Child {
   created_at: Timestamp
 }
 
+export interface DayTime {
+  start: string // HH:MM
+  end: string
+}
+
 export interface Group {
   id: Uuid
   name: string
@@ -48,6 +53,8 @@ export interface Group {
   weekdays: number[] // 1 = luni … 7 = duminică
   start_time: string | null // HH:MM:SS
   end_time: string | null
+  /** ore proprii pe zi (cheia = ziua, 1 = luni … 7 = duminică); zilele lipsă folosesc start_time / end_time */
+  day_times: Partial<Record<string, DayTime>>
   active: boolean
   created_at: Timestamp
 }

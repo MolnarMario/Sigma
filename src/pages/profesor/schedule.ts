@@ -1,4 +1,5 @@
 import type { EventKind, Group } from '../../lib/types'
+import { dayTime } from '../admin/admin'
 
 export const kinds: Record<EventKind, string> = {
   atelier: 'Atelier', concurs: 'Concurs', serbare: 'Serbare', altul: 'Altă activitate',
@@ -20,12 +21,13 @@ export function formatDay(day: string | null | undefined) {
   })
 }
 
-export function nextLesson(group: Pick<Group, 'weekdays' | 'start_time' | 'end_time'>, now: ReturnType<typeof bucharestNow>) {
+export function nextLesson(group: Pick<Group, 'weekdays' | 'start_time' | 'end_time'> & { day_times?: Group['day_times'] | null },
+  now: ReturnType<typeof bucharestNow>) {
   const date = new Date(now.day + 'T00:00:00Z')
-  const start = group.start_time?.slice(0, 5)
-  const end = group.end_time?.slice(0, 5)
   for (let offset = 0; offset <= 7; offset++, date.setUTCDate(date.getUTCDate() + 1)) {
-    if (!group.weekdays.includes(date.getUTCDay() || 7)) continue
+    const weekday = date.getUTCDay() || 7
+    if (!group.weekdays.includes(weekday)) continue
+    const { start, end } = dayTime(group, weekday)
     if (!offset && (end ? now.time >= end : start && now.time > start)) continue
     const day = date.toISOString().slice(0, 10)
     const label = offset === 0 ? 'Azi' : offset === 1 ? 'Mâine' : formatDay(day)

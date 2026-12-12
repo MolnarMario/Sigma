@@ -10,9 +10,29 @@ export const groupGradeOptions = gradeOptions.filter(g => g.grade <= 6)
 export const days = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
 export const eventKinds: Record<EventKind, string> = { atelier: 'Atelier', concurs: 'Concurs', serbare: 'Serbare', altul: 'Altul' }
 
-export function schedule(group: Group) {
-  const time = [group.start_time, group.end_time].filter(Boolean).map(t => t?.slice(0, 5)).join('–')
-  return [group.weekdays.map(day => days[day - 1]).join(', '), time].filter(Boolean).join(' · ') || 'Orar nestabilit'
+type Times = Pick<Group, 'start_time' | 'end_time'> & { day_times?: Group['day_times'] | null }
+
+/** Orele unei grupe într-o zi (1 = luni … 7 = duminică): cele proprii zilei, altfel cele comune. */
+export function dayTime(group: Times, day: number) {
+  const own = group.day_times?.[day]
+  return own ?? { start: group.start_time?.slice(0, 5) ?? null, end: group.end_time?.slice(0, 5) ?? null }
+}
+
+/** Grupa are ore diferite în zile diferite? */
+export function variesByDay(group: Times & Pick<Group, 'weekdays'>) {
+  const times = group.weekdays.map(day => { const t = dayTime(group, day); return t.start + '–' + t.end })
+  return new Set(times).size > 1
+}
+
+function span({ start, end }: { start: string | null; end: string | null }) {
+  return [start, end].filter(Boolean).join('–')
+}
+
+export function schedule(group: Times & Pick<Group, 'weekdays'>) {
+  const weekdays = group.weekdays.toSorted((a, b) => a - b)
+  if (variesByDay(group)) return weekdays.map(day => [days[day - 1], span(dayTime(group, day))].filter(Boolean).join(' ')).join(', ')
+  const time = span(dayTime(group, weekdays[0] ?? 0))
+  return [weekdays.map(day => days[day - 1]).join(', '), time].filter(Boolean).join(' · ') || 'Orar nestabilit'
 }
 
 /** Grupele ordonate după cât de aproape e clasa lor de clasa elevului; cele fără clasă la final. */

@@ -241,6 +241,27 @@ check('clasa IX (liceu) respinsă', await fails(() => q(`insert into children (f
 check('grupă de clasa a VII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 7)`)));
 check('grupă de clasa a VIII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 8)`)));
 
+// ── orar pe zile ──
+{
+  const ins = (days, times) => q(`insert into groups (name, weekdays, start_time, end_time, day_times)
+    values ('Orar', $1, '16:00', '17:00', $2) returning id`, [days, times]);
+  const [g] = await ins('{1,3}', { 1: { start: '16:00', end: '17:30' }, 3: { start: '15:00', end: '16:00' } });
+  check('ore diferite pe zile acceptate', !!g);
+  const [plain] = await q(`insert into groups (name, weekdays) values ('Fără ore proprii', '{2}') returning day_times`);
+  check('grupă fără ore proprii primește {}', JSON.stringify(plain.day_times) === '{}');
+  await q(`delete from groups where name='Fără ore proprii'`);
+  check('ore pentru o zi fără curs respinse', await fails(() => ins('{1,3}', { 2: { start: '16:00', end: '17:00' } })));
+  check('sfârșit înainte de început respins', await fails(() => ins('{1}', { 1: { start: '17:00', end: '16:00' } })));
+  check('oră în alt format respinsă', await fails(() => ins('{1}', { 1: { start: '4pm', end: '17:00' } })));
+  check('zi lipsă din cheie respinsă', await fails(() => ins('{1}', { 8: { start: '16:00', end: '17:00' } })));
+  check('day_times care nu e obiect respins', await fails(() => ins('{1}', [])));
+  check('ziua scoasă din orar cu ore proprii respinsă', await fails(() =>
+    q(`update groups set weekdays='{1}' where id=$1`, [g.id])));
+  await q('delete from groups where id=$1', [g.id]);
+  check('seed: grupa a VI-a are joia altă oră', (await q(
+    `select day_times->'4'->>'start' as s from groups where id='30000000-0000-0000-0000-000000000002'`))[0].s === '15:00');
+}
+
 // ── demo admin: grupă, profesor, frați, abonamente și invitații ──
 await as('admin@sigma.demo', async () => {
   const [group] = await q(`insert into groups (name, grade, weekdays, start_time, end_time)
