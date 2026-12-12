@@ -377,6 +377,90 @@ await as('parinte.popescu@sigma.demo', async () => {
 await as('prof.ionescu@sigma.demo', async () => check('Profesorul vede confirmarea părintelui', (await q(
   'select response from event_rsvps where event_id=$1 and child_id=$2', [activityId, ana]))[0].response === 'particip'));
 
+// ── fișe de antrenament: valori generate, aceleași valori pentru toți, reluare, duplicare ──
+const sheet1 = '60000000-0000-0000-0000-000000000001';
+const variants = [3, 4, 5].map((a) => ({ prompt: `${a} + 2 = ?`, answer: { value: a + 2, tolerance: 0 }, hint: `Numără de la ${a}.`, solution: `${a} + 2 = ${a + 2}` }));
+const templItem = { worksheet_id: sheet1, kind: 'numeric', position: 6, prompt: '[[a]] + 2 = ?', options: null,
+  answer: variants[0].answer, hint: 'Numără de la [[a]].', solution: '[[a]] + 2 = [[a + 2]]', points: 1,
+  template: { vars: [{ name: 'a', min: 3, max: 5, step: 1 }], derived: '', conditions: '', answer: 'a + 2' } };
+const templId = await as('prof.ionescu@sigma.demo', async () => {
+  const [{ id }] = await q(`select save_worksheet_item(null, $1, $2) id`, [templItem, JSON.stringify(variants)]);
+  check('save_worksheet_item salvează exercițiul și variantele', (await q('select * from item_variants where item_id=$1', [id])).length === 3
+    && !!(await q('select template from worksheet_items where id=$1', [id]))[0].template);
+  check('variantele doar la exercițiile numerice', await fails(() =>
+    q(`select save_worksheet_item(null, $1, $2)`, [{ ...templItem, kind: 'grila', options: ['a', 'b'] }, JSON.stringify(variants)])));
+  check('fiecare variantă are nevoie de răspuns numeric', await fails(() =>
+    q(`select save_worksheet_item(null, $1, $2)`, [templItem, JSON.stringify([{ prompt: 'x', answer: { value: 'x' } }])])));
+  return id;
+});
+await as('prof.marin@sigma.demo', async () => {
+  check('Marin NU poate modifica exercițiul lui Ionescu', await fails(() => q(`select save_worksheet_item($1, $2, '[]')`, [templId, templItem])));
+  check('Marin NU poate scrie variante la fișa lui Ionescu', await fails(() =>
+    q(`insert into item_variants (item_id, idx, prompt, answer) values ($1, 9, 'x', '{"value":1}')`, [templId])));
+  check('Marin vede variantele din bibliotecă', (await q('select * from item_variants where item_id=$1', [templId])).length === 3);
+});
+const sofiaSeed = (await q(`select seed from submissions where token='demo-sofia'`))[0].seed;
+const sofiaVar = (await q(`select * from item_variant($1, $2)`, [templId, sofiaSeed]))[0];
+await as(null, async () => {
+  check('anonim NU vede variantele', (await q('select * from item_variants')).length === 0);
+  check('anonim NU poate apela item_variant / save_worksheet_item', await fails(() => q(`select * from item_variant($1, 1)`, [templId]))
+    && await fails(() => q(`select save_worksheet_item(null, $1, '[]')`, [templItem])));
+  const f = (await q(`select fisa_get('demo-sofia') f`))[0].f;
+  const it = f.items.find((i) => i.id === templId);
+  check('elevul vede varianta lui, nu șablonul', it.prompt === sofiaVar.prompt && !JSON.stringify(f).includes('[['), it.prompt);
+  check('fisa_get spune dacă fișa se poate relua', f.can_retry === false && f.attempt === 1);
+  const wrong = (await q(`select fisa_check('demo-sofia', $1, '{"value":"999"}') r`, [templId]))[0].r;
+  check('indiciul vine din variantă', wrong.correct === false && wrong.hint === sofiaVar.hint, JSON.stringify(wrong));
+  const right = (await q(`select fisa_check('demo-sofia', $1, $2) r`, [templId, { value: String(sofiaVar.answer.value) }]))[0].r;
+  check('corectarea folosește cheia variantei', right.correct === true && right.solution === sofiaVar.solution
+    && right.correct_answer.value === sofiaVar.answer.value, JSON.stringify(right));
+  check('fișa fără reluare permisă nu se poate relua', await fails(() => q(`select fisa_retry('demo-irina')`)));
+});
+
+// Valori diferite pentru fiecare elev vs. aceleași valori pentru toți
+const group5 = '30000000-0000-0000-0000-000000000001';
+const [same, practice] = await as('prof.ionescu@sigma.demo', async () => [
+  (await q(`insert into assignments (worksheet_id, group_id, same_variant) values ($1, $2, true) returning id`, [sheet1, group5]))[0].id,
+  (await q(`insert into assignments (worksheet_id, group_id, allow_retry) values ($1, $2, true) returning id`, [sheet1, group5]))[0].id,
+]);
+check('aceleași valori pentru toți: un singur seed pe atribuire',
+  new Set((await q('select seed from submissions where assignment_id=$1', [same])).map((r) => r.seed)).size === 1);
+check('implicit fiecare elev are seed-ul lui',
+  new Set((await q('select seed from submissions where assignment_id=$1', [practice])).map((r) => r.seed)).size === 3);
+
+const [anaPractice] = await q(`select s.token from submissions s where s.assignment_id=$1 and s.child_id='20000000-0000-0000-0000-000000000001'`, [practice]);
+await as(null, async () => {
+  const token = anaPractice.token;
+  check('nu se reia o fișă netrimisă', await fails(() => q(`select fisa_retry($1)`, [token])));
+  await q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"20"}')`, [token]);
+  const first = (await q(`select fisa_submit($1) r`, [token]))[0].r;
+  const retry = (await q(`select fisa_retry($1) r`, [token]))[0].r;
+  const f = (await q(`select fisa_get($1) f`, [token]))[0].f;
+  check('reluarea golește progresul și numără încercarea', retry.attempt === 2 && f.attempt === 2 && f.submitted_at === null
+    && f.items.every((i) => i.state === null), JSON.stringify(retry));
+  check('după reluare se poate răspunde din nou', !(await fails(() =>
+    q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"20"}')`, [token]))));
+  globalThis.firstScore = Number(first.score);
+});
+await as('prof.ionescu@sigma.demo', async () => {
+  const [row] = await q(`select v.score, v.attempts, s.history from v_submissions v join submissions s using (id)
+    where v.assignment_id=$1 and v.child_id='20000000-0000-0000-0000-000000000001'`, [practice]);
+  check('profesorul vede scorul încercării trimise și istoricul', Number(row.score) === globalThis.firstScore
+    && row.attempts === 1 && row.history.length === 1, JSON.stringify(row));
+});
+
+// Biblioteca: subcapitol și duplicare
+await as('prof.marin@sigma.demo', async () => {
+  const [{ id }] = await q(`select duplicate_worksheet($1) id`, [sheet1]);
+  const [copy] = await q(`select title, author_id from worksheets where id=$1`, [id]);
+  check('duplicarea creează o fișă proprie', copy.title.endsWith('(copie)') && copy.author_id === '10000000-0000-0000-0000-000000000003');
+  const items = await q(`select id, template from worksheet_items where worksheet_id=$1`, [id]);
+  check('duplicarea copiază exercițiile și variantele', items.length === 6 && (await q(
+    `select count(*)::int n from item_variants v join worksheet_items wi on wi.id=v.item_id where wi.worksheet_id=$1`, [id]))[0].n === 3);
+  check('copia se poate modifica', (await q(`update worksheets set subchapter='Metoda figurativă' where id=$1 returning id`, [id])).length === 1);
+  check('originalul rămâne neatins', (await q(`select subchapter from worksheets where id=$1`, [sheet1]))[0].subchapter === null);
+});
+
 // ── încercările de login (doar serverul le vede) ──
 const claims = [];
 for (let i = 0; i < 6; i++) claims.push((await q(`select claim_login_attempt('+40700000002') as ok`))[0].ok);
