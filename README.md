@@ -75,7 +75,8 @@ JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot n
 iar `api/account.ts` creează contul deja confirmat. Fără înregistrare liberă și fără emailuri: datele de
 intrare se trimit pe WhatsApp, iar „Resetează parola” din listă înlocuiește „am uitat parola”. Login-ul
 merge cu emailul sau cu telefonul din profil; pentru telefon, serverul caută contul și întoarce sesiunea
-doar dacă parola e corectă, deci nu se poate afla emailul cuiva după telefon. Contul se leagă de profil
+doar dacă parola e corectă, deci nu se poate afla emailul cuiva după telefon. Login-ul cu telefon are o limită de
+5 încercări / 15 minute pe număr (migrația `login_attempts`; fără ea, login-ul cu telefon e refuzat). Contul se leagă de profil
 prin trigger-ul `handle_new_auth_user`; nimeni nu își poate alege singur rolul. Elevii nu au cont.
 
 **Consumul abonamentului e un trigger** (`attendance_consume`). Profesorul inserează în `attendance`

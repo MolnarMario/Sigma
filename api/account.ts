@@ -65,8 +65,12 @@ async function login(c: Clients, body: Body) {
   // Supabase Auth vede doar IP-ul serverului, deci limităm noi încercările, pe număr de telefon.
   // Încercarea se rezervă atomic înainte de verificarea parolei și se șterge doar la succes.
   const claim = await c.admin.rpc('claim_login_attempt', { p_phone: phone } as never)
-  if (claim.error) console.error('[api/account] claim_login_attempt:', claim.error.message) // migrația lipsește?
-  else if (claim.data === false)
+  if (claim.error) {
+    // fără limită nu verificăm parole (ex. migrația login_attempts nu e aplicată); emailul merge în continuare
+    console.error('[api/account] claim_login_attempt:', claim.error.message)
+    return json(503, { error: 'Login-ul cu telefonul nu e disponibil acum. Intră cu emailul.' })
+  }
+  if (claim.data !== true)
     return json(429, { error: `Prea multe încercări greșite. Încearcă din nou peste ${WINDOW_MINUTES} minute sau intră cu emailul.` })
 
   // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm conturile cu acest număr.
