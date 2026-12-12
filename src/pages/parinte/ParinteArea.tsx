@@ -7,7 +7,7 @@ import { Events, Notifications } from './Invitations'
 
 // Zona /parinte/*. Faza 4.
 const NAV: NavItem[] = [
-  { to: '/parinte', label: 'Elevii mei', icon: '☺', end: true },
+  { to: '/parinte', label: 'Copiii mei', icon: '☺', end: true },
   { to: '/parinte/evenimente', label: 'Evenimente', icon: '★' },
   { to: '/parinte/notificari', label: 'Notificări', icon: '✉' },
 ]

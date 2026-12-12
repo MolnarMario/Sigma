@@ -154,6 +154,6 @@ Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[do
 
 ### Verificare manuală pentru modulul Părinte
 
-1. Intră cu `parinte.popescu@sigma.demo`. În „Elevii mei” apar doar Ana și Matei. Verifică abonamentul și feedback-ul Anei, apoi selectează-l pe Matei. Sofia Dumitru nu trebuie să apară în datele familiei.
+1. Intră cu `parinte.popescu@sigma.demo`. În „Copiii mei” apar doar Ana și Matei. Verifică abonamentul și feedback-ul Anei, apoi selectează-l pe Matei. Sofia Dumitru nu trebuie să apară în datele familiei.
 2. Deschide o invitație din „Notificările mele”. Verifică numele elevului invitat, alege „Nu particip”, apoi „Particip”. Reîncarcă pagina și verifică dacă s-a păstrat ultimul răspuns.
 3. Intră cu `admin@sigma.demo` și deschide „Evenimente” → „Vezi confirmările” pentru același eveniment. Elevul trebuie să apară o singură dată, cu răspunsul „Particip”.

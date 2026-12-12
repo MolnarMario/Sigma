@@ -19,7 +19,7 @@ export default function Students() {
   const student = data.find(s => s.id === selected) ?? data[0]
   if (!student) return <EmptyState title="Nu ai elevi asociați contului" />
   return <>
-    <PageHeader title="Elevii mei" actions={<Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
+    <PageHeader title="Copiii mei" actions={<Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
     {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
       {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
         className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
