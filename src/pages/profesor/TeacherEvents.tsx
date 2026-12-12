@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Modal, PageHeader } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { confirmDeleteEvent, deleteEvent } from '../../lib/events'
+import { deleteEvent } from '../../lib/events'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
@@ -47,7 +47,7 @@ export default function TeacherEvents() {
   const events = useQuery(() => supabase.from('events').select(
     '*, event_groups(group_id), event_children(child_id), event_rsvps(child_id, response)',
   ).order('starts_at').overrideTypes<Activity[], { merge: false }>(), [profile!.id])
-  const [dialog, setDialog] = useState<'new' | { mode: 'guests' | 'invite'; id: string } | null>(null)
+  const [dialog, setDialog] = useState<'new' | { mode: 'guests' | 'invite' | 'delete'; id: string } | null>(null)
   const [past, setPast] = useState(false)
   const remove = useMutation(deleteEvent)
   const [removing, setRemoving] = useState<string>()
@@ -67,7 +67,7 @@ export default function TeacherEvents() {
   const guests = selected ? guestList(selected, pupils) : []
   const close = () => setDialog(null)
   async function onDelete(activity: Activity) {
-    if (!confirmDeleteEvent(activity.title)) return
+    close()
     setRemoving(activity.id)
     const { error } = await remove.mutate(activity.id)
     setRemoving(undefined)
@@ -113,12 +113,20 @@ export default function TeacherEvents() {
               }}>Invitați ({rows.length})</Button>
               {canInvite && <Button onClick={() => setDialog({ mode: 'invite', id: activity.id })}>+ Invită copii</Button>}
               {mine && <Button variant="ghost" className="text-red-700! hover:bg-red-50!" loading={removing === activity.id}
-                disabled={!!removing} onClick={() => void onDelete(activity)}>Șterge</Button>}
+                disabled={!!removing} onClick={() => setDialog({ mode: 'delete', id: activity.id })}>Șterge</Button>}
             </div>
           </div>
         </Card>
       })}
     </div>
+    {selected && dialog && dialog !== 'new' && dialog.mode === 'delete' &&
+      <Modal open onClose={close} title="Ștergi evenimentul?" footer={<>
+        <Button variant="secondary" onClick={close}>Anulează</Button>
+        <Button variant="danger" onClick={() => void onDelete(selected)}>Șterge</Button>
+      </>}>
+        <p className="font-semibold wrap-anywhere">{selected.title}</p>
+        <p className="mt-2 text-sm text-slate-600">Evenimentul, invitațiile și confirmările se vor șterge definitiv.</p>
+      </Modal>}
     {selected && dialog && dialog !== 'new' && dialog.mode === 'guests' &&
       <Modal open onClose={close} title={'Invitați · ' + selected.title}>
         {events.loading ? <Loading /> : !guests.length ? <EmptyState title="Niciun invitat din grupele tale active" /> :
