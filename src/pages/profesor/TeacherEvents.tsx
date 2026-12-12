@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, EmptyState, ErrorBox, Loading, Modal, PageHeader } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { useQuery } from '../../lib/query'
+import { confirmDeleteEvent, deleteEvent } from '../../lib/events'
+import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { EventRsvp, SigmaEvent } from '../../lib/types'
@@ -48,6 +49,8 @@ export default function TeacherEvents() {
   ).order('starts_at').overrideTypes<Activity[], { merge: false }>(), [profile!.id])
   const [dialog, setDialog] = useState<'new' | { mode: 'guests' | 'invite'; id: string } | null>(null)
   const [past, setPast] = useState(false)
+  const remove = useMutation(deleteEvent)
+  const [removing, setRemoving] = useState<string>()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000)
@@ -63,6 +66,15 @@ export default function TeacherEvents() {
   const selected = dialog && dialog !== 'new' ? events.data.find(e => e.id === dialog.id) : undefined
   const guests = selected ? guestList(selected, pupils) : []
   const close = () => setDialog(null)
+  async function onDelete(activity: Activity) {
+    if (!confirmDeleteEvent(activity.title)) return
+    setRemoving(activity.id)
+    const { error } = await remove.mutate(activity.id)
+    setRemoving(undefined)
+    if (error) toast.error(error)
+    else toast.success('Evenimentul a fost șters.')
+    await events.refetch()
+  }
 
   return <>
     <PageHeader title="Evenimente" subtitle="Activitățile tale și invitațiile pentru grupele tale."
@@ -100,6 +112,8 @@ export default function TeacherEvents() {
                 void events.refetch()
               }}>Invitați ({rows.length})</Button>
               {canInvite && <Button onClick={() => setDialog({ mode: 'invite', id: activity.id })}>+ Invită copii</Button>}
+              {mine && <Button variant="ghost" className="text-red-700! hover:bg-red-50!" loading={removing === activity.id}
+                disabled={!!removing} onClick={() => void onDelete(activity)}>Șterge</Button>}
             </div>
           </div>
         </Card>
