@@ -9,8 +9,13 @@ export function bucharestNow(now = new Date()) {
   return { day: local.slice(0, 10), time: local.slice(11, 16) }
 }
 
-export function formatDay(day: string) {
-  return new Date(day + 'T12:00:00Z').toLocaleDateString('ro-RO', {
+export function formatDay(day: string | null | undefined) {
+  // Supabase trimite YYYY-MM-DD, iar previzualizarea poate include și ora ISO.
+  const calendarDay = day?.split('T')[0]
+  if (!calendarDay) return 'Dată indisponibilă'
+  const date = new Date(calendarDay + 'T00:00:00Z')
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== calendarDay) return 'Dată indisponibilă'
+  return date.toLocaleDateString('ro-RO', {
     timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   })
 }
