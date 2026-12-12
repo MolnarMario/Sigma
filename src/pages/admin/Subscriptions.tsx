@@ -111,12 +111,15 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
           .upsert({ child_id: child, group_id: group }, { onConflict: 'group_id,child_id', ignoreDuplicates: true })
         if (error) return { data: null, error }
       }
-      return supabase.from('subscriptions').insert({
+      const result = await supabase.from('subscriptions').insert({
         child_id: child, group_id: group || null, kind, start_date: start,
         sessions_total: kind === 'sedinte' ? Number(form.get('total')) : null,
         end_date: kind === 'perioada' ? value(form, 'end') : null,
         price: Number(form.get('price')), ...payment(form.has('paid')),
       }).select('id').single()
+      // abonamentul n-a fost creat → nu lăsăm copilul înscris într-o grupă pe care n-a ales-o nimeni
+      if (result.error && enroll) await supabase.from('group_members').delete().match({ child_id: child, group_id: group })
+      return result
     }}>
       {error ? <ErrorBox message={error} onRetry={refetch} /> :
         groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
