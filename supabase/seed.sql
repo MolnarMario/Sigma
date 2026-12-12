@@ -12,6 +12,7 @@
 --   parinte.stan@sigma.demo     Părinte (David, cls. a VI-a + Teodora, cls. a IV-a)
 --   parinte.georgescu@sigma.demo Părinte (Irina, cls. a V-a + Luca, cls. a VI-a)
 --
+-- PIN-ul modului copil pentru părinții demo: 123456
 -- Link-uri de fișă pentru demo: /fisa/demo-ana  /fisa/demo-sofia  /fisa/demo-irina (deja rezolvată)
 -- ════════════════════════════════════════════════════════════════════
 
@@ -221,3 +222,6 @@ select public.fisa_submit('demo-irina');
 -- Notificările generate de istoric le marcăm ca deja „trimise” (simulat), ca în demo
 -- să se vadă clar doar ce apare nou.
 update public.notifications set status = 'simulat', sent_at = created_at;
+
+-- PIN-ul modului copil pentru părinții demo: 123456 (conturile reale îl primesc pe WhatsApp)
+select public.set_kid_pin(id, '123456') from public.profiles where role = 'parinte';

@@ -59,7 +59,7 @@ Pagina principală trebuie să arate „✓ Conectat. Fișa demo «Fracții – 
 | `parinte.stan@sigma.demo` | Părinte | David (VI) și Teodora (IV) |
 | `parinte.georgescu@sigma.demo` | Părinte | Irina (V) și Luca (VI), abonament expirat |
 
-Parola: `sigma2026`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia`, `/fisa/demo-irina` (rezolvată deja).
+Parola: `sigma2026`. PIN-ul modului copil (părinți): `123456`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia`, `/fisa/demo-irina` (rezolvată deja).
 
 > Pentru demo-ul live cu WhatsApp, puneți numerele voastre reale la `phone` în tabelul `profiles`.
 
@@ -89,6 +89,12 @@ prin trigger-ul `handle_new_auth_user`; nimeni nu își poate alege singur rolul
 părintelui. Elevul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
 răspuns nu ajung niciodată în browser**. Punctaj: corect din prima = 100%, corect după indiciu = 50%,
 după a doua greșeală se arată soluția.
+
+**Modul copil.** Din „Mod copil”, părintele îi dă telefonul copilului: copilul vede doar fișele lui, le
+rezolvă și le trimite. Ieșirea cere un PIN de 6 cifre, generat de server la crearea contului (și la „Resetează
+parola”) și trimis pe WhatsApp odată cu parola. În baza de date rămâne doar hash-ul (migrația `kid_mode`),
+verificat de `kid_mode_exit`, cu limită de 5 PIN-uri greșite în 15 minute. Modul copil ține doar pe dispozitivul
+pe care a fost pornit; un login cu parola îl închide.
 
 **Notificările merg printr-un outbox.** Triggerele scriu în `notifications`. Aplicația le afișează și le
 „trimite” cu un link `wa.me` (vezi `src/lib/whatsapp.ts`). Trecerea la WhatsApp Cloud API ar schimba doar

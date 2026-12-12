@@ -18,7 +18,8 @@ export default function Solve() {
   return <Session key={token} token={token!} />
 }
 
-function Session({ token }: { token: string }) {
+/** Fișa unui elev, după token; o folosește și modul copil al părintelui (pages/parinte/KidMode.tsx). */
+export function Session({ token }: { token: string }) {
   const { data, error, loading, refetch } = useQuery<Sheet>(() => supabase.rpc('fisa_get', { p_token: token }), [token])
   const [updates, setUpdates] = useState<Record<string, Progress & Pick<Item, 'hint' | 'solution'>>>({})
   const [score, setScore] = useState<Score>()

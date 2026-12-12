@@ -4,8 +4,9 @@ import { Avatar } from '../../components/Avatar'
 import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader, SubscriptionBadge } from '../../components/ui'
 import { useQuery, type QueryState } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
-import type { Attendance, Child, Feedback, Session, SubmissionView, SubscriptionView } from '../../lib/types'
+import type { Attendance, Child, Feedback, Session, SubscriptionView } from '../../lib/types'
 import { date, grades, linkStyle, remaining } from '../admin/admin'
+import { childSheets } from './sheets'
 
 type Student = Pick<Child, 'id' | 'full_name' | 'grade'>
 type Mark = Pick<Attendance, 'session_id' | 'status'> & { sessions: Pick<Session, 'held_on' | 'topic'> | null }
@@ -48,16 +49,7 @@ function StudentDetails({ student }: { student: Student }) {
     .eq('child_id', id).order('created_at', { ascending: false }).overrideTypes<Note[], { merge: false }>(), [id])
   const marks = useQuery(() => supabase.from('attendance').select('session_id, status, sessions(held_on, topic)')
     .eq('child_id', id).order('sessions(held_on)', { ascending: false }).overrideTypes<Mark[], { merge: false }>(), [id])
-  const sheets = useQuery(async () => {
-    const [results, links] = await Promise.all([
-      supabase.from('v_submissions').select('*').eq('child_id', id).order('due_at')
-        .overrideTypes<SubmissionView[], { merge: false }>(),
-      supabase.from('submissions').select('id, token').eq('child_id', id)
-        .overrideTypes<{ id: string; token: string }[], { merge: false }>(),
-    ])
-    const tokens = new Map(links.data?.map(s => [s.id, s.token]))
-    return { data: results.data?.map(s => ({ ...s, token: tokens.get(s.id) })) ?? null, error: results.error ?? links.error }
-  }, [id])
+  const sheets = useQuery(() => childSheets(id), [id])
   return <div className="grid items-start gap-5 lg:grid-cols-2">
     <Card title={student.full_name} actions={<Badge tone="brand">Clasa {grades[student.grade]}</Badge>}>
       <h3 className="text-sm font-medium text-slate-500">Abonamente</h3>
@@ -77,7 +69,8 @@ function StudentDetails({ student }: { student: Student }) {
         <p className="wrap-anywhere whitespace-pre-wrap">{f.body}</p>
       </div>}</Rows>
     </Card>
-    <Card title="Fișe primite">
+    <Card title="Fișe primite" actions={<Link className={linkStyle + ' text-sm'}
+      to={'/parinte/mod-copil?copil=' + encodeURIComponent(id)}>Mod copil →</Link>}>
       <Rows query={sheets}>{s => <div key={s.id}>
         <h3 className="font-semibold">{s.worksheet_title}</h3>
         <p className="my-1 text-sm">{s.due_at ? 'Termen: ' + new Date(s.due_at).toLocaleString('ro-RO') : 'Fără termen'}</p>

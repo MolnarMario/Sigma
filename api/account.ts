@@ -2,11 +2,14 @@
 //
 //   POST /api/account { action: 'set-password', profileId, password }   (doar admin, cu Bearer token)
 //     → creează contul de autentificare al profilului (deja confirmat, fără email) sau îi schimbă parola.
+//       Pentru un părinte generează și un PIN nou de 6 cifre pentru modul copil, întors o singură dată
+//       ({ created, pin }) ca să ajungă pe WhatsApp odată cu parola; în baza de date rămâne doar hash-ul.
 //   POST /api/account { action: 'login', phone, password }               (public)
 //     → login cu telefonul din profil; întoarce sesiunea doar dacă parola e corectă,
 //       deci nimeni nu poate afla emailul cuiva pornind de la telefon.
 //
 // Are nevoie de SUPABASE_SECRET_KEY (doar pe server, niciodată cu prefix VITE_).
+import { randomInt } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
 type Body = Record<string, unknown>
@@ -111,10 +114,21 @@ async function setPassword(c: Clients, request: Request, body: Body) {
   if (!target) return json(404, { error: 'Nu am găsit profilul.' })
   if (target.role === 'admin') return json(403, { error: 'Parola unui admin se schimbă din Supabase.' })
 
+  // PIN-ul modului copil se setează înaintea contului: dacă nu merge, nu rămâne un cont creat pe jumătate
+  let pin: string | undefined
+  if (target.role === 'parinte') {
+    pin = String(randomInt(0, 1_000_000)).padStart(6, '0')
+    const { error: failed } = await c.admin.rpc('set_kid_pin', { p_profile: target.id, p_pin: pin } as never)
+    if (failed) {
+      console.error('[api/account] set_kid_pin:', failed.message)
+      return json(500, { error: 'Nu am putut genera PIN-ul pentru modul copil. Încearcă din nou.' })
+    }
+  }
+
   if (target.user_id) {
     // email_confirm repară și conturile vechi rămase neconfirmate
     const { error: failed } = await c.admin.auth.admin.updateUserById(target.user_id, { password, email_confirm: true })
-    return failed ? json(400, { error: ro(failed.message) }) : json(200, { created: false })
+    return failed ? json(400, { error: ro(failed.message) }) : json(200, { created: false, pin })
   }
   const { data: created, error: failed } = await c.admin.auth.admin.createUser({
     email: target.email, password, email_confirm: true, user_metadata: { full_name: target.full_name },
@@ -122,5 +136,5 @@ async function setPassword(c: Clients, request: Request, body: Body) {
   if (failed || !created.user) return json(400, { error: ro(failed?.message ?? 'Contul nu a putut fi creat.') })
   // trigger-ul handle_new_auth_user leagă deja contul de profil; ne asigurăm, fără să suprascriem
   await c.admin.from('profiles').update({ user_id: created.user.id } as never).eq('id', target.id).is('user_id', null)
-  return json(200, { created: true })
+  return json(200, { created: true, pin })
 }

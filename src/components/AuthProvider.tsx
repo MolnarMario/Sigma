@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { accountApi } from '../lib/accounts'
 import { AuthContext, authErrorRo, type AuthState } from '../lib/auth'
+import { clearKidMode } from '../lib/kidMode'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 import { toE164 } from '../lib/whatsapp'
@@ -58,7 +59,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const id = login.trim()
     if (id.includes('@')) {
       const { error } = await supabase.auth.signInWithPassword({ email: id.toLowerCase(), password })
-      return error ? authErrorRo(error.message) : null
+      if (error) return authErrorRo(error.message)
+      clearKidMode() // parola dovedește că e părintele: un mod copil rămas de la o sesiune expirată se închide
+      return null
     }
     // aceeași normalizare ca la salvarea profilului (E.164), ca „+40 0722…” să găsească „+40722…”
     let phone: string
@@ -71,10 +74,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const tokens = await accountApi<{ access_token: string; refresh_token: string }>({ action: 'login', phone, password })
     if (tokens.data === null) return tokens.error
     const { error } = await supabase.auth.setSession(tokens.data)
-    return error ? authErrorRo(error.message) : null
+    if (error) return authErrorRo(error.message)
+    clearKidMode()
+    return null
   }, [])
 
   const signOut = useCallback(async () => {
+    clearKidMode()
     await supabase.auth.signOut()
   }, [])
 
