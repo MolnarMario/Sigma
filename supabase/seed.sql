@@ -34,6 +34,18 @@ insert into public.children (id, full_name, grade) values
   ('20000000-0000-0000-0000-000000000006', 'Matei Popescu',    8),
   ('20000000-0000-0000-0000-000000000007', 'Teodora Stan',     8);
 
+-- Date fictive pentru afișarea vârstei în catalogul demo.
+update public.children set birth_date = (current_date - d.age)::date
+from (values
+  ('20000000-0000-0000-0000-000000000001'::uuid, interval '11 years 3 months'),
+  ('20000000-0000-0000-0000-000000000002', interval '10 years 11 months'),
+  ('20000000-0000-0000-0000-000000000003', interval '11 years 5 months'),
+  ('20000000-0000-0000-0000-000000000004', interval '12 years 2 months'),
+  ('20000000-0000-0000-0000-000000000005', interval '12 years 1 month'),
+  ('20000000-0000-0000-0000-000000000006', interval '14 years 6 months'),
+  ('20000000-0000-0000-0000-000000000007', interval '14 years 4 months')
+) as d(child_id, age) where children.id = d.child_id;
+
 insert into public.child_parents (child_id, parent_id) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000011'),
   ('20000000-0000-0000-0000-000000000006', '10000000-0000-0000-0000-000000000011'),

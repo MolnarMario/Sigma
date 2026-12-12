@@ -7,7 +7,7 @@ import { useToast } from '../../lib/toast'
 import type { Child, Group } from '../../lib/types'
 import { toE164 } from '../../lib/whatsapp'
 import { CredentialsDialog, PasswordField, type Credentials } from './Accounts'
-import { byGrade, gradeOptions, value } from './admin'
+import { byGrade, gradeOptions, today, value } from './admin'
 
 export type EditorProps = {
   onClose: () => void
@@ -78,7 +78,8 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
   const sorted = grade === '' ? groups.data ?? [] : byGrade(groups.data ?? [], Number(grade))
   return (
     <Editor {...props} title={child ? 'Editează elevul' : 'Elev nou'} success="Elev salvat" save={async form => {
-      const row = { full_name: value(form, 'name'), grade: Number(form.get('grade')), active: form.has('active') }
+      const row = { full_name: value(form, 'name'), grade: Number(form.get('grade')), active: form.has('active'),
+        birth_date: value(form, 'birth_date') || null }
       const table = supabase.from('children')
       if (child) return table.update(row).eq('id', child.id).select('id').single()
       const created = await table.insert(row).select('id').single()
@@ -92,6 +93,7 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
     }}>
       <Input name="name" label="Nume complet" defaultValue={child?.full_name} required pattern=".*\S.*" />
       <GradeSelect grade={child?.grade} onChange={setGrade} />
+      <Input name="birth_date" type="date" label="Data nașterii (opțional)" max={today()} defaultValue={child?.birth_date ?? ''} />
       {!child && (groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
         <Select name="group" label="Grupă (opțional)" disabled={!groups.data}
           hint="Grupele cu clasa cea mai apropiată apar primele. Poți adăuga și alte grupe din fișa elevului.">

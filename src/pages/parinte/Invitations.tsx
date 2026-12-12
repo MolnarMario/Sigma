@@ -7,6 +7,7 @@ import { linkStyle } from '../admin/admin'
 
 type Guest = Pick<Child, 'id' | 'full_name'>
 type Invitation = SigmaEvent & {
+  event_children: { children: Guest | null }[]
   event_groups: { groups: { group_members: { children: Guest }[] } }[]
   event_rsvps: { child_id: string; response: RsvpResponse }[]
 }
@@ -23,7 +24,7 @@ export function Events() {
 function InvitationList({ id }: { id?: string }) {
   const { data, error, refetch } = useQuery(() => {
     const query = supabase.from('events').select(`
-      *, event_groups(groups(group_members(children(id, full_name)))),
+      *, event_children(children(id, full_name)), event_groups(groups(group_members(children(id, full_name)))),
       event_rsvps(child_id, response)
     `).order('starts_at', { ascending: false })
     if (id) query.eq('id', id)
@@ -37,6 +38,10 @@ function InvitationList({ id }: { id?: string }) {
       <div className="grid gap-5">
         {data.map(event => {
           const guests = new Map<string, Guest>()
+          // Copiii invitați individual de profesor, apoi cei din grupele invitate.
+          for (const { children } of event.event_children) {
+            if (children) guests.set(children.id, children)
+          }
           for (const { groups } of event.event_groups) {
             for (const { children } of groups.group_members) {
               if (children) guests.set(children.id, children)

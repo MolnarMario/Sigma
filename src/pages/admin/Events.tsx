@@ -10,6 +10,7 @@ import { Editor, type EditorProps } from './Forms'
 type Guest = Pick<Child, 'id' | 'full_name' | 'active'>
 type InvitedGroup = { id: string; name: string; group_members: { children: Guest }[] }
 type EventRow = SigmaEvent & {
+  event_children: { children: Guest }[]
   event_groups: { groups: InvitedGroup }[]
   event_rsvps: { response: EventRsvp['response']; children: Guest }[]
 }
@@ -24,6 +25,7 @@ const responses = {
 function guests(event: EventRow) {
   // Un elev poate fi în mai multe grupe. Păstrăm și răspunsurile primite înainte de mutarea din grupă.
   const list = new Map<string, { child: Guest; response: keyof typeof responses }>()
+  for (const { children: child } of event.event_children) list.set(child.id, { child, response: 'pending' })
   for (const { groups } of event.event_groups) {
     for (const { children: child } of groups.group_members) {
       if (child.active) list.set(child.id, { child, response: 'pending' })
@@ -37,7 +39,7 @@ export default function Events() {
   const [dialog, setDialog] = useState<'new' | SigmaEvent | null>(null)
   const [selected, setSelected] = useState<string>()
   const { data, error, refetch, loading } = useQuery(() => supabase.from('events').select(`
-    *, event_groups(groups(id, name, group_members(children(id, full_name, active)))),
+    *, event_children(children(id, full_name, active)), event_groups(groups(id, name, group_members(children(id, full_name, active)))),
     event_rsvps(response, children(id, full_name, active))
   `).order('starts_at', { ascending: false }).overrideTypes<EventRow[], { merge: false }>(), [])
   const event = data?.find(e => e.id === selected)
@@ -54,10 +56,11 @@ export default function Events() {
                 <p className="font-medium">{new Date(e.starts_at).toLocaleString('ro-RO', { dateStyle: 'long', timeStyle: 'short' })}
                   {e.location && ' · ' + e.location}</p>
                 {e.description && <p className="mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-slate-600">{e.description}</p>}
+                {e.audience && <p className="mt-1 text-sm wrap-anywhere">Recomandat pentru {e.audience}</p>}
                 <div className="my-4 flex flex-wrap gap-2">
                   {e.event_groups.map(({ groups: g }) => <Badge key={g.id} className="whitespace-normal!">{g.name}</Badge>)}
                 </div>
-                {!e.event_groups.length ? <Button variant="secondary" onClick={() => setDialog(e)}>Invită grupe</Button> :
+                {!e.event_groups.length && !e.event_children.length ? <Button variant="secondary" onClick={() => setDialog(e)}>Invită grupe</Button> :
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                     <div className="flex flex-wrap gap-2">
                       {Object.entries(responses).map(([key, r]) =>
