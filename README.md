@@ -67,7 +67,7 @@ Parola: `sigma2026`. Fișe demo fără cont: `/fisa/demo-ana`, `/fisa/demo-sofia
 
 **Securitatea stă în baza de date (RLS).** Fiecare tabel are politici care spun cine ce vede
 (`supabase/migrations/…_rls.sql`). Frontend-ul folosește doar cheia publică; chiar dacă cineva modifică
-JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot nu poate citi alt copil.
+JavaScript-ul, un profesor tot nu poate citi altă grupă, iar un părinte tot nu poate citi alt elev.
 
 **Conturile se leagă singure.** Adminul creează profilul (email + rol). Când persoana își face cont cu acel
 email, trigger-ul `handle_new_auth_user` îl leagă de profil. Nimeni nu își poate alege singur rolul, iar un
@@ -79,8 +79,8 @@ email necunoscut rămâne fără acces.
 - la „prezent → absent” sau la ștergere restituie ședința;
 - când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel.
 
-**Fișele se rezolvă fără cont.** La atribuire, fiecare copil primește un link unic `/fisa/<token>`, trimis
-părintelui. Copilul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
+**Fișele se rezolvă fără cont.** La atribuire, fiecare elev primește un link unic `/fisa/<token>`, trimis
+părintelui. Elevul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
 răspuns nu ajung niciodată în browser**. Punctaj: corect din prima = 100%, corect după indiciu = 50%,
 după a doua greșeală se arată soluția.
 
@@ -101,7 +101,7 @@ await supabase.from('attendance').upsert({ session_id: s.id, child_id, status: '
 // dashboard admin
 const { data } = await supabase.from('v_admin_dashboard').select().single()
 
-// copilul rezolvă o fișă
+// elevul rezolvă o fișă
 await supabase.rpc('fisa_check', { p_token, p_item: itemId, p_answer: { value: '5/6' } })
 ```
 
@@ -146,8 +146,8 @@ Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[do
 
 - [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
 - [x] **1. Fundația:** login, rutare pe rol, layout, componente comune
-- [x] **2. Admin:** panou, copii și părinți, profesori, grupe, abonamente, plăți și evenimente
+- [x] **2. Admin:** panou, elevi și părinți, profesori, grupe, abonamente, plăți și evenimente
 - [ ] **3. Profesor:** prezență rapidă, feedback
-- [ ] **4. Părinte:** situație copil, confirmare evenimente
+- [ ] **4. Părinte:** situație elev, confirmare evenimente
 - [ ] **5. Fișe interactive:** editor, rezolvare, scoruri
 - [ ] **6. Notificări + finisare:** outbox WhatsApp, scriptul demo-ului

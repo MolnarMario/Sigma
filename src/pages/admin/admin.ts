@@ -9,7 +9,7 @@ export function schedule(group: Group) {
   return [group.weekdays.map(day => days[day - 1]).join(', '), time].filter(Boolean).join(' · ') || 'Orar nestabilit'
 }
 
-/** Grupele ordonate după cât de aproape e clasa lor de clasa copilului; cele fără clasă la final. */
+/** Grupele ordonate după cât de aproape e clasa lor de clasa elevului; cele fără clasă la final. */
 export function byGrade<G extends Pick<Group, 'name' | 'grade'>>(groups: G[], grade: number) {
   const distance = (g: G) => g.grade == null ? Infinity : Math.abs(g.grade - grade)
   return groups.toSorted((a, b) => distance(a) - distance(b) || a.name.localeCompare(b.name, 'ro'))

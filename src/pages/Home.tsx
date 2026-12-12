@@ -33,7 +33,7 @@ export default function Home() {
         </h1>
         <p className="mt-3 max-w-2xl text-slate-600">
           Grupe, abonamente, prezențe, fișe interactive și notificări pentru părinți. Adminul vede tot,
-          profesorul doar grupele lui, părintele doar copiii lui — garantat de baza de date, nu de noroc.
+          profesorul doar grupele lui, părintele doar elevii lui — garantat de baza de date, nu de noroc.
         </p>
       </section>
 

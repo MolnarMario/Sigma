@@ -11,7 +11,7 @@ import Events from './Events'
 
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Panou', icon: '▦', end: true },
-  { to: '/admin/copii', label: 'Copii și părinți', icon: '☺' },
+  { to: '/admin/elevi', label: 'Elevi și părinți', icon: '☺' },
   { to: '/admin/profesori', label: 'Profesori', icon: '✎' },
   { to: '/admin/grupe', label: 'Grupe', icon: '◫' },
   { to: '/admin/abonamente', label: 'Abonamente', icon: '▤' },
@@ -24,8 +24,8 @@ export default function AdminArea() {
     <RoleLayout nav={NAV}>
       <Routes>
         <Route index element={<Dashboard />} />
-        <Route path="copii" element={<Children />} />
-        <Route path="copii/:id" element={<ChildDetails />} />
+        <Route path="elevi" element={<Children />} />
+        <Route path="elevi/:id" element={<ChildDetails />} />
         <Route path="profesori" element={<Teachers />} />
         <Route path="grupe" element={<Groups />} />
         <Route path="abonamente" element={<Subscriptions />} />
