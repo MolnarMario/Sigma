@@ -1,13 +1,23 @@
 import { useState } from 'react'
 import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, Select } from '../../components/ui'
+import { useQuery } from '../../lib/query'
+import { supabase } from '../../lib/supabase'
+import type { SubmissionView } from '../../lib/types'
 import { matches } from '../admin/admin'
 import FeedbackButton from './FeedbackButton'
 import { ageLabel, gradeLabel, useRoster } from './roster'
 import { bucharestNow } from './schedule'
+import { groupBy } from './scores'
+import { ScoreSummary, SheetResults } from './ScoreSummary'
 
 export default function MyChildren() {
   const { data, error, refetch } = useRoster()
+  // RLS-ul întoarce doar fișele copiilor din grupele profesorului.
+  const results = useQuery(() => supabase.from('v_submissions').select('*')
+    .order('due_at', { ascending: false, nullsFirst: false }).order('worksheet_title')
+    .overrideTypes<SubmissionView[], { merge: false }>(), [])
+  const byChild = groupBy(results.data ?? [], s => s.child_id)
   const [search, setSearch] = useState('')
   const [group, setGroup] = useState('')
   const today = bucharestNow().day
@@ -43,8 +53,18 @@ export default function MyChildren() {
               {child.groups.map(g => <p key={g.id} className="text-sm wrap-anywhere text-slate-500">{g.name}</p>)}
             </div>
             <FeedbackButton child={child} groupId={null} disabled={false} />
+            {results.data && <ChildScores rows={byChild.get(child.id) ?? []} />}
           </li>)}
         </ul>
       </Card>}
+    {results.error && <ErrorBox message={results.error} onRetry={results.refetch} />}
   </>
+}
+
+function ChildScores({ rows }: { rows: SubmissionView[] }) {
+  if (!rows.length) return <p className="basis-full text-sm text-slate-500">Nicio fișă atribuită încă.</p>
+  return <details className="basis-full">
+    <summary className="cursor-pointer [&>p]:mt-0 [&>p]:inline-flex"><ScoreSummary rows={rows} label="Fișe" /></summary>
+    <SheetResults rows={rows} />
+  </details>
 }

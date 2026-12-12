@@ -11,11 +11,11 @@ Plan de dezvoltare pentru tema **„Aplicație de gestiune educațională”** (
 | 0 | [Setup](#faza-0--setup) | M | — | ✅ gata |
 | 1 | [Fundația: login și roluri](#faza-1--fundația-login-și-roluri) | S | 0 | ✅ gata |
 | 2 | [Modul Admin](#faza-2--modul-admin-obligatoriu) | L | 1 | ✅ gata |
-| 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ✅ gata (fără rezultatele fișelor, vin cu faza 5) |
+| 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ✅ gata |
 | 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ✅ gata |
-| 5 | [Fișe interactive](#faza-5--fișe-interactive) | L | 1 | ⬜ |
-| 6 | [Notificări și finisare](#faza-6--notificări-și-finisare) | M | 2–5 | 🟡 notificările wa.me gata, finisarea nu |
-| 7 | [Bonus](#faza-7--bonus-dacă-rămâne-timp) | — | 6 | ⬜ |
+| 5 | [Fișe interactive](#faza-5--fișe-interactive) | L | 1 | ✅ gata |
+| 6 | [Notificări și finisare](#faza-6--notificări-și-finisare) | M | 2–5 | 🟡 notificările wa.me gata, rămâne finisarea pentru demo |
+| 7 | [Bonus](#faza-7--bonus-dacă-rămâne-timp) | — | 6 | 🟡 3 din 6 |
 
 **Efort:** S = câteva ore pentru o persoană · M = o jumătate de zi · L = o zi sau mai mult.
 
@@ -29,9 +29,9 @@ deci fiecare modul doar citește și scrie în tabele existente.
 | C | Faza 5 (Fișe), cea mai independentă și cea mai „wow” |
 | toți | Faza 6, împreună, la final |
 
-**Unde suntem (12 decembrie 2026).** Fazele 0–4 sunt pe `main` și live. Urmează **faza 5** (editorul de fișe
-și pagina de rezolvare `/fisa/:token`, azi încă un placeholder) și **faza 6** (outbox-ul WhatsApp din
-`/admin/notificari`, tot placeholder). Testele bazei de date au crescut la **118 verificări**, toate trec.
+**Unde suntem (12 decembrie 2026, seara).** Toate cerințele obligatorii din temă sunt pe `main` și live:
+fazele 0–5 sunt gata, iar notificările WhatsApp merg prin outbox-ul `wa.me` din `/admin/notificari`. Rămân
+finisarea pentru demo (faza 6) și bonusurile mari: email, exerciții vizuale, plată online (faza 7).
 
 **Regula de aur.** Securitatea e în baza de date (RLS), nu în frontend. Dacă o interogare întoarce „prea puțin”,
 nu ocoliți RLS-ul. Verificați cu ce rol sunteți logați și citiți politicile din `supabase/migrations/…_rls.sql`.
@@ -188,7 +188,8 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 ## Faza 3 — Modul Profesor
 
-✅ **Gata** (PR #10). Rămân doar rezultatele fișelor, care depind de faza 5.
+✅ **Gata** (PR #10). Rezultatele fișelor au venit cu faza 5: pe fiecare fișă, pe grupă (media grupei și a
+fiecărui copil, în pagina grupei) și pe copil (toate fișele lui, în „Copiii mei”).
 
 **Obiectiv:** prezența unei grupe se face în mai puțin de 30 de secunde, de pe telefon.
 
@@ -251,31 +252,35 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 ## Faza 5 — Fișe interactive
 
+✅ **Gata** (PR #16, completat în PR #20, #22, #25 și PR-ul cu rezultatele pe grupă și pe copil). Pe lângă
+planul de mai jos: tastatură matematică, grile cu mai multe variante corecte, valori generate pentru fiecare
+elev și reluarea fișelor de antrenament. Detalii: [INTEGRARE-FAZA-5.md](INTEGRARE-FAZA-5.md).
+
 **Obiectiv:** profesorul creează o fișă cu formule, elevul o rezolvă cu indicii, toți văd scorul.
 
 ### Sarcini
 **Editor** (`/profesor/fise`, `/profesor/fise/:id`)
-- [ ] Listă de fișe (ale mele + biblioteca comună); creare: titlu, capitol, clasă
-- [ ] Exerciții (`worksheet_items`), cu previzualizare live KaTeX (`<Tex>`):
+- [x] Listă de fișe (ale mele + biblioteca comună); creare: titlu, capitol, clasă
+- [x] Exerciții (`worksheet_items`), cu previzualizare live KaTeX (`<Tex>`):
   - **numeric**: `answer = { value, tolerance }` (elevul poate scrie `5/6`, `0,83`)
   - **grilă**: `options = [...]`, `answer = { index }`
   - **adevărat/fals**: `answer = { value: true|false }`
   - **completare**: `answer = { accepted: ["2/3", ...] }`
   - plus indiciu, soluție, punctaj, ordine
-- [ ] **Atribuire** către grupă sau elev, cu termen (`assignments.insert`). Trigger-ul creează câte un link per elev și notifică părinții
+- [x] **Atribuire** către grupă sau elev, cu termen (`assignments.insert`). Trigger-ul creează câte un link per elev și notifică părinții
 
 **Rezolvare** (`/fisa/:token`, **fără cont**)
-- [ ] `rpc('fisa_get', { p_token })`: titlu, numele elevului, exercițiile (fără răspunsuri), progresul
-- [ ] Câte un exercițiu pe ecran sau toate pe o pagină, cu input potrivit tipului
-- [ ] „Verifică” → `rpc('fisa_check', { p_token, p_item, p_answer })`:
+- [x] `rpc('fisa_get', { p_token })`: titlu, numele elevului, exercițiile (fără răspunsuri), progresul
+- [x] Câte un exercițiu pe ecran sau toate pe o pagină, cu input potrivit tipului
+- [x] „Verifică” → `rpc('fisa_check', { p_token, p_item, p_answer })`:
   - corect: ✓ verde, cu animație
   - greșit la prima încercare: se arată indiciul
   - greșit a doua oară: se arată soluția, exercițiul se închide
-- [ ] „Trimite fișa” → `rpc('fisa_submit', { p_token })`, ecran final cu scorul. Punctaj: din prima = 100%, după indiciu = 50%
-- [ ] Merge pe telefon (elevii vor deschide link-ul din WhatsApp-ul părintelui)
+- [x] „Trimite fișa” → `rpc('fisa_submit', { p_token })`, ecran final cu scorul. Punctaj: din prima = 100%, după indiciu = 50%
+- [x] Merge pe telefon (elevii vor deschide link-ul din WhatsApp-ul părintelui)
 
 **Rezultate**
-- [ ] Profesor: tabel pe grupă (elev × scor, cine n-a trimis), din `v_submissions`
+- [x] Profesor: tabel pe fișă (elev × scor, cine n-a trimis, media), media pe grupă și istoricul fiecărui copil, din `v_submissions`
 - [x] Părinte: scorul elevului în pagina lui (gata din faza 4, se umple când elevii trimit fișe)
 
 ### Gata când
@@ -303,6 +308,8 @@ deschide WhatsApp cu mesajul deja scris și apasă „Trimite” acolo.
 - [x] **„Trimite pe rând”** pentru toate cele în așteptare: un dialog „Mesajul 3 din 17” cu un buton per mesaj
       (browserul permite o singură fereastră nouă per click), plus „Sari peste” și „Oprește”
 - [x] Din panou, după „Trimite reminder de plată”, link direct spre outbox
+- [x] Panou → „Expiră curând” → **„Trimite reminder de reînnoire”**, manual, pentru orice abonament care
+      expiră (inclusiv cele pe perioadă, pentru care nu există trigger)
 - [ ] Mai târziu, nu acum: WhatsApp Cloud API (număr de test Meta) într-o funcție serverless care golește outbox-ul
 - [ ] Mai târziu, nu acum: reminder zilnic pentru abonamentele pe perioadă care expiră (pg_cron sau Vercel Cron)
 
@@ -332,9 +339,10 @@ deschide WhatsApp cu mesajul deja scris și apasă „Trimite” acolo.
 ## Faza 7 — Bonus (dacă rămâne timp)
 
 În ordinea raport impact/efort:
-- [ ] **Export Excel** pentru prezențe și plăți (SheetJS, din admin)
-- [ ] **Fișe cu numere aleatorii**: același exercițiu, alte numere pentru fiecare elev
-- [ ] **Bibliotecă de fișe pe capitole**, cu filtre și „duplică fișa”
+- [x] **Export Excel** pentru prezențe și plăți: la admin (panou → „Export Excel”, toate prezențele și abonamentele)
+      și la părinte (situația fiecărui copil). Scriitor `.xlsx` propriu, fără dependențe (`src/lib/xlsx.ts`)
+- [x] **Fișe cu numere aleatorii**: același exercițiu, alte numere pentru fiecare elev (PR #22)
+- [x] **Bibliotecă de fișe pe capitole**, cu filtre și „duplică fișa” (PR #22)
 - [ ] **Notificări pe email** ca rezervă (Resend sau Brevo + o funcție serverless). Analiză:
       [NOTIFICARI-EMAIL-BREVO.md](NOTIFICARI-EMAIL-BREVO.md)
 - [ ] **Exerciții vizuale**: grafice și geometrie interactivă (JSXGraph sau GeoGebra embed)

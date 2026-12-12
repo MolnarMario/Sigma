@@ -11,6 +11,7 @@ import type { ItemVariant, SubmissionView, Worksheet, WorksheetItem } from '../.
 import { gradeOptions, grades, linkStyle } from '../admin/admin'
 import { kinds } from './kinds'
 import ItemEditor from './ItemEditor'
+import { ScoreSummary } from './ScoreSummary'
 
 export default function Worksheets() {
   const { id } = useParams()
@@ -253,6 +254,7 @@ function Assignments({ id, teacher, disabled, templated }: { id: string; teacher
         {groups.data?.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
       </Select>
       {results.error && <ErrorBox message={results.error} />}
+      {rows && rows.length > 0 && <ScoreSummary rows={rows} />}
       <div className="overflow-x-auto">
         <table className="mt-4 w-full text-left text-sm">
           <thead><tr><th>Elev</th><th>Grupă</th><th>Termen</th><th>Scor</th></tr></thead>
