@@ -81,7 +81,7 @@ function Exercise({ item, number, token, state, update }: {
       <Tex className="block overflow-x-auto py-2 text-lg whitespace-pre-wrap">{item.prompt}</Tex>
       {!state?.done && <fieldset disabled={check.loading} className="grid min-w-0 gap-3">
         {item.kind === 'grila' && <legend className="mb-2 text-sm text-slate-600">
-          {multiple ? 'Bifează toate variantele corecte.' : 'Alege o singură variantă.'}
+          {multiple ? 'Bifează toate variantele corecte (sunt cel puțin două).' : 'Alege o singură variantă.'}
         </legend>}
         {choices ? choices.map((choice, i) => <label key={i} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 has-checked:bg-brand-50">
           <input type={multiple ? 'checkbox' : 'radio'} name={item.id} className="size-5 shrink-0 accent-brand-600"
