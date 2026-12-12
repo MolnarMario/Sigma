@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Modal, PageHeader } from '../../components/ui'
@@ -49,7 +49,7 @@ export function KidModeSetup() {
       </Card>
       <Card title="Cum ieși">
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
-          <li>Apeși „Ieși din modul copil” și scrii <b>PIN-ul de 6 cifre</b> primit pe WhatsApp odată cu contul.</li>
+          <li>Apeși „🔒 Ieși” (sus, în dreapta) și scrii <b>PIN-ul de 6 cifre</b> primit pe WhatsApp odată cu contul.</li>
           <li>După 5 PIN-uri greșite, ieșirea se blochează 15 minute.</li>
           <li>Ai uitat PIN-ul? Poți ieși din cont și intra din nou cu parola. Adminul îți poate trimite un PIN nou.</li>
           <li>Modul copil rămâne doar pe acest dispozitiv. Pe alt telefon contul tău e normal.</li>
@@ -151,6 +151,11 @@ function ExitDialog({ onClose }: { onClose: () => void }) {
   const [pin, setPin] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
+  // dialogul nativ mută focusul pe primul buton după montare; îl aducem înapoi pe PIN
+  useEffect(() => {
+    const timer = setTimeout(() => document.getElementById('kid-pin')?.focus(), 0)
+    return () => clearTimeout(timer)
+  }, [])
   const check = useMutation((p: string) => supabase.rpc('kid_mode_exit', { p_pin: p }))
 
   const submit = async (e: FormEvent) => {
@@ -184,7 +189,7 @@ function ExitDialog({ onClose }: { onClose: () => void }) {
     </>}>
       <form id="kid-exit" onSubmit={submit} className="space-y-3">
         <p className="text-sm text-slate-600">Doar pentru părinte: scrie PIN-ul de 6 cifre primit pe WhatsApp.</p>
-        <Input label="PIN" type="password" inputMode="numeric" autoComplete="off" autoFocus maxLength={6}
+        <Input id="kid-pin" label="PIN" type="password" inputMode="numeric" autoComplete="off" maxLength={6}
           pattern="[0-9]{6}" value={pin} error={problem ?? undefined} className="text-center text-2xl tracking-[0.5em]"
           onChange={e => { setPin(e.target.value.replace(/\D/g, '').slice(0, 6)); setProblem(null) }} />
       </form>
