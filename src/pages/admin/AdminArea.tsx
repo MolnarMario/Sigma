@@ -1,8 +1,14 @@
 import { Route, Routes } from 'react-router-dom'
 import { RoleLayout, type NavItem } from '../../components/RoleLayout'
 import Placeholder from '../Placeholder'
+import Dashboard from './Dashboard'
+import Children from './Children'
+import ChildDetails from './ChildDetails'
+import Teachers from './Teachers'
+import Groups from './Groups'
+import Subscriptions from './Subscriptions'
+import Events from './Events'
 
-// Zona /admin/*. Faza 2: înlocuiți placeholder-ele cu paginile reale (câte un fișier în pages/admin/).
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Panou', icon: '▦', end: true },
   { to: '/admin/copii', label: 'Copii și părinți', icon: '☺' },
@@ -17,12 +23,13 @@ export default function AdminArea() {
   return (
     <RoleLayout nav={NAV}>
       <Routes>
-        <Route index element={<Placeholder title="Panou admin" phase={2} />} />
-        <Route path="copii/*" element={<Placeholder title="Copii și părinți" phase={2} />} />
-        <Route path="profesori/*" element={<Placeholder title="Profesori" phase={2} />} />
-        <Route path="grupe/*" element={<Placeholder title="Grupe" phase={2} />} />
-        <Route path="abonamente/*" element={<Placeholder title="Abonamente" phase={2} />} />
-        <Route path="evenimente/*" element={<Placeholder title="Evenimente" phase={2} />} />
+        <Route index element={<Dashboard />} />
+        <Route path="copii" element={<Children />} />
+        <Route path="copii/:id" element={<ChildDetails />} />
+        <Route path="profesori" element={<Teachers />} />
+        <Route path="grupe" element={<Groups />} />
+        <Route path="abonamente" element={<Subscriptions />} />
+        <Route path="evenimente" element={<Events />} />
         <Route path="notificari/*" element={<Placeholder title="Notificări WhatsApp" phase={6} />} />
         <Route path="*" element={<Placeholder title="Pagina nu există" backTo="/admin" />} />
       </Routes>

@@ -146,7 +146,7 @@ Planul detaliat, cu sarcini, criterii de acceptare și scriptul demo-ului: **[do
 
 - [x] **0. Setup:** schema, RLS, triggere, seed, scaffold, teste
 - [x] **1. Fundația:** login, rutare pe rol, layout, componente comune
-- [ ] **2. Admin:** CRUD copii/părinți/profesori/grupe/abonamente/evenimente, dashboard
+- [x] **2. Admin:** panou, copii și părinți, profesori, grupe, abonamente, plăți și evenimente
 - [ ] **3. Profesor:** prezență rapidă, feedback
 - [ ] **4. Părinte:** situație copil, confirmare evenimente
 - [ ] **5. Fișe interactive:** editor, rezolvare, scoruri

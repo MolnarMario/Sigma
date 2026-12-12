@@ -150,6 +150,48 @@ await as('admin@sigma.demo', async () => {
   check('email normalizat', p.email === 'nou.parinte@sigma.demo');
 });
 
+// ── demo admin: grupă, profesor, frați, abonamente și invitații ──
+await as('admin@sigma.demo', async () => {
+  const [group] = await q(`insert into groups (name, grade, weekdays, start_time, end_time)
+    values ('Grupa demo', 5, '{2,4}', '12:00', '13:00') returning id`);
+  const [teacher] = await q(`insert into profiles (email, role, full_name)
+    values ('prof.nou@sigma.demo', 'profesor', 'Profesor Nou') returning id`);
+  await q('update groups set teacher_id=$1 where id=$2', [teacher.id, group.id]);
+  const [parent] = await q(`update profiles set phone='+40700000015' where email='nou.parinte@sigma.demo' returning id, phone`);
+  const kids = await q(`insert into children (full_name, grade) values ('Alex Demo', 5), ('Andra Demo', 5) returning id`);
+  for (const child of kids) {
+    await q('insert into child_parents (child_id, parent_id) values ($1,$2)', [child.id, parent.id]);
+    await q('insert into group_members (child_id, group_id) values ($1,$2)', [child.id, group.id]);
+  }
+  check('doi copii, același părinte și profesor', (await q(`
+    select cp.child_id from child_parents cp join group_members gm using (child_id)
+    join groups g on g.id=gm.group_id where cp.parent_id=$1 and g.teacher_id=$2`, [parent.id, teacher.id])).length === 2);
+
+  const [sub] = await q(`insert into subscriptions (child_id, group_id, kind, sessions_total, price)
+    values ($1, $2, 'sedinte', 8, 320) returning id`, [kids[0].id, group.id]);
+  await q(`insert into subscriptions (child_id, kind, end_date, price, paid, paid_at)
+    values ($1, 'perioada', current_date+5, 200, true, now())`, [kids[1].id]);
+  const [summary] = await q('select * from v_admin_dashboard');
+  check('panoul include copiii, perioada scurtă și suma restantă',
+    summary.active_children === dash.active_children + 2 && summary.expiring_soon === dash.expiring_soon + 1 &&
+    summary.unpaid === dash.unpaid + 1 && Number(summary.unpaid_amount) === Number(dash.unpaid_amount) + 320);
+  const [reminder] = await q(`insert into notifications (recipient_id, phone, child_id, kind, message, link)
+    values ($1, $2, $3, 'reminder_plata', '320 lei', '/parinte') returning status`, [parent.id, parent.phone, kids[0].id]);
+  check('reminder de plată în așteptare', reminder.status === 'in_asteptare');
+  await q('update subscriptions set paid=true, paid_at=now() where id=$1', [sub.id]);
+  const [paid] = await q('select * from v_subscriptions where id=$1', [sub.id]);
+  check('plata păstrează cele opt ședințe', paid.paid && paid.paid_at && paid.sessions_left === 8);
+  await q('update subscriptions set paid=false, paid_at=null where id=$1', [sub.id]);
+  check('anularea plății restabilește soldul', (await q('select unpaid_amount from v_admin_dashboard'))[0].unpaid_amount === summary.unpaid_amount);
+
+  const [event] = await q(`insert into events (title, kind, starts_at) values ('Atelier demo', 'atelier', now()) returning id`);
+  await q('insert into event_groups (event_id,group_id) values ($1,$2)', [event.id, group.id]);
+  check('invitație pentru fiecare copil', (await q(`select child_id from notifications
+    where recipient_id=$1 and kind='eveniment_nou' and link=$2`, [parent.id, '/parinte/evenimente/' + event.id])).length === 2);
+  await q('delete from group_members where child_id=$1 and group_id=$2', [kids[1].id, group.id]);
+  check('scoaterea din grupă păstrează familia', (await q('select * from child_parents where parent_id=$1', [parent.id])).length === 2);
+});
+
 // ── anonim (copilul cu link) ──
 await as(null, async () => {
   check('anonim NU vede copii', (await q(`select * from children`)).length === 0);
