@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../lib/auth'
 import { Avatar } from './Avatar'
+import { MathBackground } from './MathBackground'
+import './role-theme.css'
 
 export interface NavItem {
   to: string
@@ -34,7 +36,8 @@ export function RoleLayout({ nav, children }: { nav: NavItem[]; children: ReactN
     }`
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen isolate" data-palette={profile.role}>
+      <MathBackground />
       {/* ── desktop: meniu lateral ── */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <Link to={ROLE_HOME[profile.role]} className="flex items-center gap-2 px-5 py-4 text-lg font-bold text-brand-700">

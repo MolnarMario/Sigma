@@ -1,0 +1,64 @@
+/* Aceleași 3 culori pentru avatar, fundal și linia de contur a fiecărui rol. */
+[data-palette="profesor"] {
+  --paper:#ede9fe; --ink:#5b21b6; --line:#c4b5fd; --dot:#8b5cf6;
+}
+[data-palette="parinte"] {
+  --paper:#e0f2fe; --ink:#075985; --line:#7dd3fc; --dot:#0ea5e9;
+}
+[data-palette="admin"] {
+  --paper:#24644f; --ink:#ffffff; --line:rgb(28 79 63 / 20%); --dot:#24644f;
+}
+[data-palette] {
+  --accent:var(--ink);
+  --active:var(--paper);
+  --ribbon:var(--line);
+}
+[data-palette="admin"] {
+  --accent:#1c4f3f;
+  --active:#e3f3ec;
+  --ribbon:#83ccb3;
+}
+.sigma-paper {
+  position:fixed; z-index:-1; inset:0;
+  pointer-events:none; overflow:hidden; contain:strict;
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(ellipse at 38% 30%, #ffffffb0, transparent 65%),
+    radial-gradient(ellipse 52% 50% at 110% 100%, color-mix(in srgb,var(--line) 33%,transparent), transparent);
+}
+[data-palette="admin"] .sigma-paper {
+  background-image:radial-gradient(ellipse at 74% 100%,#39836d,transparent 64%),linear-gradient(130deg,#1c4f3f,transparent 60%);
+}
+@media (min-width:48rem) {
+  .sigma-paper {left:15rem}
+}
+.sigma-edges {position:absolute; inset:0; width:100%; height:100%; color:var(--ribbon)}
+.sigma-symbol {
+  width:34px; height:34px; position:absolute; color:var(--ink);
+  transform:translate(-50%, -50%) rotate(var(--angle));
+}
+@media (forced-colors:active), print {
+  .sigma-paper {display:none!important}
+}
+[data-palette] aside, [data-palette] main section,
+[data-palette] main details, [data-palette] main .rounded-2xl.bg-white {
+  border-color:color-mix(in srgb,var(--line) 76%,white 24%);
+}
+[data-palette] main section,[data-palette] main details,[data-palette] main .rounded-2xl.bg-white {
+  box-shadow:0 3px 5px -4px color-mix(in srgb,var(--accent) 25%,transparent), 0 14px 36px -24px color-mix(in srgb,var(--accent) 23%,transparent);
+}
+[data-palette] aside nav a[aria-current="page"] {
+  color:var(--accent); background:var(--active); box-shadow:inset 0 0 0 1px var(--line);
+}
+[data-palette] header nav a[aria-current="page"] {color:var(--accent); border-color:var(--dot)}
+[data-palette] main h1 {color:var(--ink)}
+[data-palette] main h1+p {color:color-mix(in srgb,var(--ink) 44%, #475569)}
+[data-palette="admin"] main h1+p, [data-palette="admin"] main > a, [data-palette="admin"] main .mb-6 a {color:#ebfff6}
+[data-palette="admin"] main > .flex.items-center.justify-center {color:white}
+
+[data-palette="admin"] main .mb-6 button.bg-brand-600 {
+  border:1px solid #ffffffa6;
+}
+@media (max-width:47.999rem) {
+  .sigma-symbol {width:27px;height:27px}
+}

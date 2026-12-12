@@ -5,13 +5,13 @@ export type AvatarKind = Role | 'elev'
 
 /**
  * Culorile pe rol — aceleași peste tot, ca să recunoști dintr-o privire cine e cine:
- * profesor = violet, părinte = chihlimbar, elev = albastru-cer, admin = verdele Sigma.
+ * profesor = violet, părinte și elev = albastru-cer, admin = verdele Sigma.
  * Clasele sunt scrise întregi (nu compuse) ca Tailwind să le găsească la build.
  */
 const KIND_STYLE: Record<AvatarKind, string> = {
   admin: 'bg-brand-600 text-white ring-brand-700/20',
   profesor: 'bg-violet-100 text-violet-800 ring-violet-300',
-  parinte: 'bg-amber-100 text-amber-800 ring-amber-300',
+  parinte: 'bg-sky-100 text-sky-800 ring-sky-300',
   elev: 'bg-sky-100 text-sky-800 ring-sky-300',
 }
 
