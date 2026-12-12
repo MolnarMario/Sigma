@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="laguna" x2="1" y2=".4">
+      <stop stop-color="#7edace"/><stop offset=".54" stop-color="#c5efea"/><stop offset="1" stop-color="#96b9f4"/>
+    </linearGradient>
+    <linearGradient id="mare" x2=".95" y2=".1">
+      <stop stop-color="#50bfad"/><stop offset=".42" stop-color="#94e0d9"/><stop offset="1" stop-color="#88a8ef"/>
+    </linearGradient>
+    <linearGradient id="cer" x2="1" y2=".65">
+      <stop stop-color="#79b8ff"/><stop offset="1" stop-color="#5761ca"/>
+    </linearGradient>
+    <linearGradient id="soare" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#ffdc8a"/><stop offset="1" stop-color="#ffb69e"/>
+    </linearGradient>
+    <pattern id="puncte" width="13" height="13" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.7" fill="#368478"/>
+    </pattern>
+    <g id="cub" stroke-linejoin="round" stroke-width="1.4" stroke="#fff" stroke-opacity=".62">
+      <path d="M-46 0L0-26.5 46 0 0 26.5Z" fill="currentColor"/>
+      <path d="M-46 0L0 26.5V80L-46 53.5Z" fill="currentColor"/>
+      <path d="M0 26.5L46 0V53.5L0 80Z" fill="currentColor"/>
+      <path d="M-46 0L0-26.5 46 0 0 26.5Z" fill="white" opacity=".46" stroke="none"/>
+      <path d="M0 26.5L46 0V53.5L0 80Z" fill="#214677" opacity=".19" stroke="none"/>
+    </g>
+    <path id="estrela" d="M0-15Q1-1 13 0Q1 1 0 15Q-1 1-13 0Q-1-1 0-15Z"/>
+  </defs>
+
+  <!-- Curbe pe hârtie milimetrică. -->
+  <circle cx="1186" cy="222" r="115" fill="url(#soare)" opacity=".32"/>
+  <circle cx="1191" cy="211" r="143" fill="none" stroke="#b48bdb" opacity=".32" stroke-width="1.5" stroke-dasharray="4 8"/>
+  <path d="M0 175C256 206 384 510 762 389S1250 159 1440 274V480H0Z" fill="url(#laguna)" opacity=".42"/>
+  <path d="M0 309Q188 218 441 346T920 409C1164 319 1190 206 1440 177V480H0Z" fill="url(#laguna)" opacity=".65"/>
+  <path d="M0 398C302 214 553 499 808 444S1204 246 1440 365V480H0Z" fill="url(#mare)" opacity=".59"/>
+  <path d="M0 437C345 318 612 532 968 452S1292 354 1440 392V480H0Z" fill="url(#mare)" opacity=".6"/>
+  <g fill="none" stroke-width="1.5">
+    <path d="M0 200C260 244 350 501 762 367S1220 130 1440 251" stroke="#60afa9" opacity=".33"/>
+    <path d="M0 375C302 191 553 476 808 421S1204 223 1440 342" stroke="white" opacity=".9"/>
+    <path d="M0 450C345 330 612 542 968 462S1292 364 1440 402" stroke="#fff" opacity=".68"/>
+  </g>
+  <g opacity=".34" fill="url(#puncte)">
+    <path d="M30 240H120V356H30Z"/>
+    <path d="M1295 240H1400V318H1295Z"/>
+  </g>
+  <g transform="translate(125 235)">
+    <ellipse rx="146" ry="76" cx="18" cy="25" fill="#5ed5bc" opacity=".12" transform="rotate(-35)"/>
+    <ellipse rx="146" ry="76" cx="18" cy="25" stroke="#31ac99" stroke-width="1.6" fill="none" opacity=".42" transform="rotate(-35)"/>
+  </g>
+
+  <!-- Cuburi izometrice, desenate în proiecție paralelă -->
+  <g transform="translate(178 313)">
+    <path d="M-130 46L-40-7 121 51 24 105Z" fill="#4a8f9e" opacity=".15"/>
+    <use href="#cub" x="-60" y="-35" color="#ffac68"/>
+    <use href="#cub" x="48" y="-28" color="#9797f1"/>
+    <use href="#cub" color="#49c6ae"/>
+    <use href="#cub" y="-54" color="#63a4f0"/>
+    <path d="M-46-54V-108L0-135L46-108V-54M-46-108L0-81 46-108M0-81V-27"
+          stroke="#5888bd" opacity=".7" stroke-width="1.8" stroke-dasharray="5 6" stroke-linecap="round" fill="none"/>
+    <g fill="#4f85c6"><circle cx="-46" cy="-108" r="3.6"/><circle cx="46" cy="-108" r="3.6"/><circle cy="-135" r="3.6"/></g>
+  </g>
+  <path d="M89 179L120 170M92 159L112 166M114 144L121 158" stroke="#41ab96" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <use href="#estrela" x="289" y="214" fill="#f3a55d"/>
+  <use href="#estrela" x="79" y="394" fill="white"/>
+  <use href="#estrela" x="962" y="160" fill="#52b9ad"/>
+  <use href="#estrela" x="1350" y="98" fill="#f2ae60"/>
+
+  <!-- O traiectorie cu buclă pentru avionul de hârtie -->
+  <g fill="none" stroke="#6877cb" stroke-linecap="round">
+    <path d="M366 306C504 341 609 161 766 208C872 240 822 313 764 285C698 253 756 128 897 187S1050 248 1153 158"
+      stroke-width="3.1" stroke-dasharray="8 12" opacity=".72"/>
+    <circle cx="355" cy="303" r="8" stroke-width="2.5" fill="#fff"/>
+    <circle cx="355" cy="303" r="2" stroke-width="3.5"/>
+  </g>
+  <g transform="translate(1178 128) rotate(-7)" stroke-linejoin="round">
+    <path d="M-92 3L126-56 18 98-16 47-42 69-49 32Z" fill="#5269b4" opacity=".1" transform="translate(2 10)"/>
+    <path d="M-91-6L126-56-29 28Z" fill="#95c9ff"/>
+    <path d="M-29 28L126-56-39 64Z" fill="#5778cf"/>
+    <path d="M-39 64L-11 38 126-56Z" fill="#394ea0"/>
+    <path d="M-19 33L126-56 20 85Z" fill="url(#cer)"/>
+    <path d="M-91-6L126-56-29 28M126-56L-19 33 20 85" fill="none" stroke="#fff" stroke-width="1.8" opacity=".78"/>
+    <path d="M-75 26L-107 43M-63 49L-89 66" fill="none" stroke="#698cdb" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <!-- Același desen rămâne lizibil și fără fonturi instalate. -->
+  <g transform="translate(1265 359) rotate(-12)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M-77 0H82L74-7M82 0L74 7M0 47V-72L-7-64M0-72L7-64" stroke="#476bb5" opacity=".55" stroke-width="2"/>
+    <path d="M-61-65Q0 130 61-65" stroke="#476bb5" opacity=".76" stroke-width="3.2"/>
+    <g stroke="#fff" stroke-width="2" fill="#5675c4"><circle cy="32.5" r="5"/><circle cx="35.2" r="5"/><circle cx="-35.2" r="5"/></g>
+  </g>
+  <g fill="none" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+    <path transform="translate(451 175) rotate(-11)" stroke="#5c86c6" opacity=".58" d="M-23 0L-17-2-9 13-1-16H21M6 4Q13-8 18 4M6-3Q12 11 18-3"/>
+    <path transform="translate(930 338) rotate(13)" stroke="#158e87" opacity=".58" d="M-19-7Q-16-13-5-11H18M-6-11Q-5 0-10 15M8-11Q3 21 15 11"/>
+    <path transform="translate(592 371) rotate(-10)" stroke="#ffffff" d="M-12 0H12M0-12V12"/>
+  </g>
+</svg>

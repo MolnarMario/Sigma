@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="240" viewBox="0 0 520 240">
+  <defs>
+    <linearGradient id="glass" x2="1" y2="1">
+      <stop stop-color="#f9b359"/><stop offset="1" stop-color="#ff8668"/>
+    </linearGradient>
+    <path id="tick" d="M0-131v8"/>
+    <g id="ticks">
+      <path d="M0-131v18" stroke-width="2.2"/>
+      <use href="#tick" transform="rotate(5)"/><use href="#tick" transform="rotate(10)"/>
+      <use href="#tick" transform="rotate(15)"/><use href="#tick" transform="rotate(20)"/>
+      <use href="#tick" transform="rotate(25)"/>
+    </g>
+  </defs>
+  <g transform="translate(435 -35) rotate(195)" stroke-linejoin="round">
+    <path d="M-143 0a143 143 0 0 1 286 0v15h-286zm57-11h172a87 87 0 0 0-172 0Z" fill-rule="evenodd" fill="url(#glass)" opacity=".48"/>
+    <g stroke="#c2764a" stroke-width="1.6" fill="none" opacity=".58">
+      <path d="M-132 0a132 132 0 0 1 264 0M-135 0H135"/>
+      <use href="#ticks" transform="rotate(-90)"/><use href="#ticks" transform="rotate(-60)"/>
+      <use href="#ticks" transform="rotate(-30)"/><use href="#ticks"/>
+      <use href="#ticks" transform="rotate(30)"/><use href="#ticks" transform="rotate(60)"/>
+      <path d="M-18 0a18 18 0 0 1 36 0M0-9V9"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#647cd2" stroke-width="2.6" stroke-linecap="round" opacity=".64" transform="translate(171 54) rotate(-8)">
+    <path d="M-10-4C-19-12-25 8-17 8Q-12 8-10-5L-11 7M-6-12C-6-17 4-17 0-12L-6-6H1M10 1h12M16-5V7M36-11L33 8C49 8 45-13 34 1M45-12C45-17 55-17 51-12L45-6H52M62-2H76M62 4H76M98-3C90-10 82 13 97 6M102-12C102-17 112-17 108-12L102-6H109"/>
+    <path d="M-24 18Q44 11 109 15" stroke="#24ab94" stroke-width="2"/>
+  </g>
+  <g fill="#647cd2" opacity=".44"><circle cx="65" cy="73" r="3"/><circle cx="344" cy="27" r="4"/></g>
+  <path d="M96 16Q97 28 107 29Q97 30 96 42Q95 30 85 29Q95 28 96 16" fill="#57b9ac"/>
+</svg>
