@@ -4,6 +4,7 @@
 //     → creează contul de autentificare al profilului (deja confirmat, fără email) sau îi schimbă parola.
 //       Pentru un părinte generează și un PIN nou de 6 cifre pentru modul copil, întors o singură dată
 //       ({ created, pin }) ca să ajungă pe WhatsApp odată cu parola; în baza de date rămâne doar hash-ul.
+//       Dacă doar PIN-ul eșuează, răspunsul e tot 200, cu { created, pinError }.
 //   POST /api/account { action: 'login', phone, password }               (public)
 //     → login cu telefonul din profil; întoarce sesiunea doar dacă parola e corectă,
 //       deci nimeni nu poate afla emailul cuiva pornind de la telefon.
@@ -114,21 +115,22 @@ async function setPassword(c: Clients, request: Request, body: Body) {
   if (!target) return json(404, { error: 'Nu am găsit profilul.' })
   if (target.role === 'admin') return json(403, { error: 'Parola unui admin se schimbă din Supabase.' })
 
-  // PIN-ul modului copil se setează înaintea contului: dacă nu merge, nu rămâne un cont creat pe jumătate
-  let pin: string | undefined
-  if (target.role === 'parinte') {
-    pin = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  // PIN-ul modului copil se schimbă doar după ce contul a reușit, ca un PIN nou să nu rămână activ
+  // fără să ajungă la părinte. Dacă PIN-ul nu merge, contul e totuși gata și PIN-ul vechi rămâne valabil.
+  const done = async (created: boolean) => {
+    if (target.role !== 'parinte') return json(200, { created })
+    const pin = String(randomInt(0, 1_000_000)).padStart(6, '0')
     const { error: failed } = await c.admin.rpc('set_kid_pin', { p_profile: target.id, p_pin: pin } as never)
-    if (failed) {
-      console.error('[api/account] set_kid_pin:', failed.message)
-      return json(500, { error: 'Nu am putut genera PIN-ul pentru modul copil. Încearcă din nou.' })
-    }
+    if (!failed) return json(200, { created, pin })
+    console.error('[api/account] set_kid_pin:', failed.message)
+    return json(200, { created, pinError: 'PIN-ul pentru modul copil nu a putut fi generat (rămâne cel vechi, dacă există). ' +
+      'Încearcă din nou „Resetează parola”.' })
   }
 
   if (target.user_id) {
     // email_confirm repară și conturile vechi rămase neconfirmate
     const { error: failed } = await c.admin.auth.admin.updateUserById(target.user_id, { password, email_confirm: true })
-    return failed ? json(400, { error: ro(failed.message) }) : json(200, { created: false, pin })
+    return failed ? json(400, { error: ro(failed.message) }) : done(false)
   }
   const { data: created, error: failed } = await c.admin.auth.admin.createUser({
     email: target.email, password, email_confirm: true, user_metadata: { full_name: target.full_name },
@@ -136,5 +138,5 @@ async function setPassword(c: Clients, request: Request, body: Body) {
   if (failed || !created.user) return json(400, { error: ro(failed?.message ?? 'Contul nu a putut fi creat.') })
   // trigger-ul handle_new_auth_user leagă deja contul de profil; ne asigurăm, fără să suprascriem
   await c.admin.from('profiles').update({ user_id: created.user.id } as never).eq('id', target.id).is('user_id', null)
-  return json(200, { created: true, pin })
+  return done(true)
 }

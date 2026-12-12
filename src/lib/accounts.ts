@@ -28,7 +28,7 @@ export async function accountApi<T>(body: Record<string, unknown>, token?: strin
  */
 export async function setAccountPassword(profileId: string, password: string) {
   const { data } = await supabase.auth.getSession()
-  return accountApi<{ created: boolean; pin?: string }>({ action: 'set-password', profileId, password }, data.session?.access_token)
+  return accountApi<{ created: boolean; pin?: string; pinError?: string }>({ action: 'set-password', profileId, password }, data.session?.access_token)
 }
 
 const WORDS = [
