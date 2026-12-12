@@ -389,40 +389,5 @@ await as('admin@sigma.demo', async () => {
   check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
 });
 
-// ── modul copil: PIN de ieșire ──
-const exitKid = (pin) => q(`select kid_mode_exit($1) as r`, [pin]).then((rows) => rows[0].r);
-await as('parinte.popescu@sigma.demo', async () => {
-  check('părintele demo are PIN pentru modul copil', (await q(`select kid_mode_available() as ok`))[0].ok === true);
-  check('părintele NU vede hash-ul PIN-ului', await fails(() => q(`select * from kid_pins`)));
-  check('părintele NU își poate seta singur PIN-ul', await fails(() =>
-    q(`select set_kid_pin('10000000-0000-0000-0000-000000000011', '000000')`)));
-  const wrong = await exitKid('654321');
-  check('PIN greșit refuzat, rămân 4 încercări', wrong.ok === false && wrong.attempts_left === 4, JSON.stringify(wrong));
-  check('PIN corect acceptat', (await exitKid('123456')).ok === true);
-  for (let i = 0; i < 5; i++) await exitKid('000000');
-  const locked = await exitKid('123456');
-  check('după 5 PIN-uri greșite, nici cel corect nu trece', locked.ok === false && locked.locked === true, JSON.stringify(locked));
-});
-await as('parinte.dumitru@sigma.demo', async () => {
-  check('blocarea unui părinte nu îl afectează pe altul', (await exitKid('123456')).ok === true);
-});
-await q(`select set_kid_pin('10000000-0000-0000-0000-000000000011', '908172')`);
-await as('parinte.popescu@sigma.demo', async () => {
-  check('PIN nou de la server: deblochează și înlocuiește PIN-ul vechi',
-    (await exitKid('123456')).ok === false && (await exitKid('908172')).ok === true);
-});
-check('serverul refuză un PIN care nu are 6 cifre', await fails(() =>
-  q(`select set_kid_pin('10000000-0000-0000-0000-000000000011', '12345a')`)));
-check('profesorii nu primesc PIN', await fails(() =>
-  q(`select set_kid_pin('10000000-0000-0000-0000-000000000002', '123456')`)));
-await as('prof.ionescu@sigma.demo', async () => {
-  check('profesorul nu are modul copil', await fails(() => exitKid('123456')));
-});
-await as(null, async () => {
-  check('anon nu poate verifica PIN-uri', await fails(() => exitKid('123456')));
-  check('anon nu vede dacă există PIN', await fails(() => q(`select kid_mode_available()`)));
-});
-check('PIN-ul e salvat doar ca hash', (await q(`select count(*)::int n from kid_pins where hash like '%123456%' or hash like '%908172%'`))[0].n === 0);
-
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');
 process.exit(failures ? 1 : 0);

@@ -142,7 +142,7 @@ export function ProfileEditor({ role, onSaved, ...props }: EditorProps & { role:
         await undo()
         throw new Error(account.error)
       }
-      setDone({ id: created.data.id, credentials: { name: row.full_name, email: row.email, phone: row.phone, password, pin: account.data?.pin, pinError: account.data?.pinError } })
+      setDone({ id: created.data.id, credentials: { name: row.full_name, email: row.email, phone: row.phone, password } })
       return created
     }}>
       <Input label="Nume complet" name="name" required pattern=".*\S.*" />

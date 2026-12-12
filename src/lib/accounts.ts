@@ -22,13 +22,10 @@ export async function accountApi<T>(body: Record<string, unknown>, token?: strin
   }
 }
 
-/**
- * Creează contul profilului (dacă nu are) sau îi setează o parolă nouă. Doar pentru admin.
- * Pentru un părinte, serverul generează și un PIN nou pentru modul copil (`pin`), arătat o singură dată.
- */
+/** Creează contul profilului (dacă nu are) sau îi setează o parolă nouă. Doar pentru admin. */
 export async function setAccountPassword(profileId: string, password: string) {
   const { data } = await supabase.auth.getSession()
-  return accountApi<{ created: boolean; pin?: string; pinError?: string }>({ action: 'set-password', profileId, password }, data.session?.access_token)
+  return accountApi<{ created: boolean }>({ action: 'set-password', profileId, password }, data.session?.access_token)
 }
 
 const WORDS = [
@@ -49,8 +46,8 @@ export function generatePassword() {
 }
 
 /** Mesajul cu datele de intrare, gata de trimis pe WhatsApp sau de copiat. */
-export function credentialsMessage({ name, email, phone, password, pin }: {
-  name: string; email: string; phone?: string | null; password: string; pin?: string
+export function credentialsMessage({ name, email, phone, password }: {
+  name: string; email: string; phone?: string | null; password: string
 }) {
   const login = new URL('/login', window.location.origin).href
   return [
@@ -58,7 +55,5 @@ export function credentialsMessage({ name, email, phone, password, pin }: {
     `Intră pe ${login}`,
     `cu emailul ${email}${phone ? ` sau cu telefonul ${phone}` : ''}`,
     `și parola: ${password}`,
-    ...(pin ? ['', `PIN pentru ieșirea din Modul copil: ${pin}`,
-      'Păstrează-l doar pentru tine: cu el copilul ar putea ieși din modul copil.'] : []),
   ].join('\n')
 }

@@ -7,7 +7,7 @@ import { waLink } from '../../lib/whatsapp'
 import { Editor } from './Forms'
 
 type Person = Pick<Profile, 'id' | 'full_name' | 'email' | 'phone' | 'user_id'>
-export type Credentials = { name: string; email: string; phone?: string | null; password: string; pin?: string; pinError?: string }
+export type Credentials = { name: string; email: string; phone?: string | null; password: string }
 
 /** Câmpul de parolă din formulare, precompletat cu o parolă generată. */
 export function PasswordField({ label = 'Parolă' }: { label?: string }) {
@@ -46,12 +46,8 @@ export function CredentialsDialog({ credentials, onClose }: { credentials: Crede
       <Button variant="ghost" onClick={onClose}>Gata</Button>
     </>}>
       <p className="text-sm text-slate-600">
-        {credentials.pin ? 'Parola și PIN-ul modului copil nu mai pot fi văzute după ce închizi fereastra. ' +
-          'Dacă se pierd, „Resetează parola” generează o parolă și un PIN noi.'
-          : 'Parola nu mai poate fi văzută după ce închizi fereastra. Dacă se pierde, setezi alta din „Resetează parola”.'}
+        Parola nu mai poate fi văzută după ce închizi fereastra. Dacă se pierde, setezi alta din „Resetează parola”.
       </p>
-      {credentials.pinError && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-        {credentials.pinError}</p>}
       <pre className="mt-3 rounded-lg bg-slate-50 p-3 font-sans text-sm wrap-anywhere whitespace-pre-wrap select-all">{message}</pre>
     </Modal>
   )
@@ -66,9 +62,9 @@ export function AccountDialog({ person, onClose, onDone }: { person: Person; onC
       success={person.user_id ? 'Parolă schimbată' : 'Cont creat'} onClose={onClose} onSaved={() => {}}
       save={async form => {
         const password = String(form.get('password') ?? '')
-        const { data, error } = await setAccountPassword(person.id, password)
+        const { error } = await setAccountPassword(person.id, password)
         if (error) throw new Error(error)
-        setCredentials({ name: person.full_name, email: person.email, phone: person.phone, password, pin: data?.pin, pinError: data?.pinError })
+        setCredentials({ name: person.full_name, email: person.email, phone: person.phone, password })
         return { data: { id: person.id }, error: null }
       }}>
       <p className="text-sm text-slate-600">
