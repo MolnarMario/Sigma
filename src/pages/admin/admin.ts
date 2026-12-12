@@ -1,7 +1,10 @@
 import type { Group, SubscriptionView } from '../../lib/types'
 
 export const linkStyle = 'font-medium text-brand-700 hover:underline'
-export const grades = ['Pregătitoare', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+/** Numele clasei, după numărul ei (doar clasele I–VIII; indexul 0 nu e folosit). */
+export const grades = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
+/** Clasele care pot fi alese: I–VIII. */
+export const gradeOptions = grades.map((name, grade) => ({ grade, name })).slice(1)
 export const days = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
 
 export function schedule(group: Group) {
