@@ -64,6 +64,10 @@ insert into public.groups (id, name, grade, teacher_id, weekdays, start_time, en
   ('30000000-0000-0000-0000-000000000003', 'Clasa a IV-a – grupa 1', 4,
    '10000000-0000-0000-0000-000000000002', '{6}',   '10:00', '12:00');
 
+-- Grupa a VI-a are joia altă oră și altă durată decât marțea: orar pe zile.
+update public.groups set day_times = '{"4": {"start": "15:00", "end": "16:00"}}'
+where id = '30000000-0000-0000-0000-000000000002';
+
 insert into public.group_members (group_id, child_id) values
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001'),
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002'),
