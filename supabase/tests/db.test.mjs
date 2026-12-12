@@ -214,6 +214,13 @@ await as(null, async () => {
   check('greșit la prima → indiciu, fără soluție', r1.correct === false && r1.hint && !r1.solution, JSON.stringify(r1));
   const r2 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000001', '{"value":"5/6"}') r`))[0].r;
   check('corect a doua oară → jumătate de punctaj + soluție', r2.correct && Number(r2.earned) === 1 && r2.solution, JSON.stringify(r2));
+  const latex = (await q(String.raw`select
+    check_item_answer('completare', '{"accepted":["2/3"]}', '{"value":"\\frac{2}{3}"}') fraction,
+    check_item_answer('completare', '{"accepted":["$\\dfrac{2}{3}$"]}', '{"value":"2 / 3"}') reverse,
+    check_item_answer('completare', '{"accepted":["2/3"]}', '{"value":"\\frac{4}{6}"}') unsimplified,
+    check_item_answer('completare', '{"accepted":["x^2"]}', '{"value":"x^{2}"}') power`))[0];
+  check('completare: MathLive / LaTeX', latex.fraction && latex.reverse && latex.power && !latex.unsimplified);
+
   const r3 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000004', '{"value":"2 / 3"}') r`))[0].r;
   check('completare: „2 / 3” acceptat', r3.correct === true);
   const r4 = (await q(`select fisa_check('demo-ana', '61000000-0000-0000-0000-000000000002', '{"index":"abc"}') r`))[0].r;

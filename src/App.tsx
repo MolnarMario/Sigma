@@ -6,6 +6,7 @@ import Login from './pages/Login'
 import Placeholder from './pages/Placeholder'
 
 // fiecare zonă se descarcă doar când e deschisă (un părinte nu încarcă tot modulul admin)
+const Solve = lazy(() => import('./pages/Solve'))
 const Home = lazy(() => import('./pages/Home')) // conține KaTeX, care e mare
 const AdminArea = lazy(() => import('./pages/admin/AdminArea'))
 const ProfesorArea = lazy(() => import('./pages/profesor/ProfesorArea'))
@@ -26,7 +27,7 @@ export default function App() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
           {/* fără cont: elevul deschide link-ul primit de părinte */}
-          <Route path="/fisa/:token" element={<Placeholder title="Rezolvare fișă" phase={5} />} />
+          <Route path="/fisa/:token" element={<Solve />} />
           <Route path="*" element={<Placeholder title="Pagina nu există" />} />
         </Route>
       </Routes>
