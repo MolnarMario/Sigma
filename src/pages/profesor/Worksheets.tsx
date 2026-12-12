@@ -1,3 +1,5 @@
+import { previewAnswer } from '../../components/mathInput'
+import MathKeyboard from '../../components/MathKeyboard'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Tex } from '../../components/Tex'
@@ -151,6 +153,7 @@ function Detail({ id, teacher }: { id: string; teacher: string }) {
       </form>
       {update.error && <ErrorBox message={update.error} />}
     </Card>}
+    {own && <MathKeyboard />}
     {sheet.data.description && <Tex>{sheet.data.description}</Tex>}
     {own && <p className="text-sm text-slate-500">Modificările se aplică și fișelor deja atribuite. Evită să modifici exercițiile după ce elevii au început rezolvarea.</p>}
     {items.error && <ErrorBox message={items.error} onRetry={items.refetch} />}
@@ -161,8 +164,8 @@ function Detail({ id, teacher }: { id: string; teacher: string }) {
         <div className="space-y-3 overflow-x-auto">
           <Tex className="whitespace-pre-wrap">{item.prompt}</Tex>
           {item.template && <Samples item={item} />}
-          {item.options?.map((o, i) => <p key={i}>{'index' in item.answer && item.answer.index === i ? '✓ ' : '○ '}<Tex>{o}</Tex></p>)}
-          {'accepted' in item.answer && <p>Acceptate · {item.answer.accepted.map((a, i) => <Tex className="mr-3" key={i}>{a.includes('$') ? a : '$' + a + '$'}</Tex>)}</p>}
+          {item.options?.map((o, i) => <p key={i}>{('index' in item.answer && item.answer.index === i) || ('indices' in item.answer && item.answer.indices.includes(i)) ? '✓ ' : '○ '}<Tex>{o}</Tex></p>)}
+          {'accepted' in item.answer && <p>Acceptate · {item.answer.accepted.map((a, i) => <Tex className="mr-3" key={i}>{previewAnswer(a)}</Tex>)}</p>}
           {'value' in item.answer && !item.template && <p>Răspuns · {typeof item.answer.value === 'boolean' ? (item.answer.value ? 'Adevărat' : 'Fals') : item.answer.value + ' ± ' + (item.answer.tolerance ?? 0)}</p>}
           {item.hint && <p>Indiciu · <Tex>{item.hint}</Tex></p>}
           {item.solution && <p>Soluție · <Tex>{item.solution}</Tex></p>}
@@ -217,9 +220,15 @@ function Assignments({ id, teacher, disabled, templated }: { id: string; teacher
       <form className="grid items-end gap-3 sm:grid-cols-3" onSubmit={async e => {
         e.preventDefault()
         setSent(false)
-        const form = new FormData(e.currentTarget)
+        const assignmentForm = e.currentTarget
+        const form = new FormData(assignmentForm)
         const res = await assign.mutate(String(form.get('target')), String(form.get('due')), form.get('same') === 'on', form.get('retry') === 'on')
-        if (!res.error) { setSent(true); setFilter(''); await results.refetch() }
+        if (!res.error) {
+          assignmentForm.reset()
+          setSent(true)
+          setFilter('')
+          await results.refetch()
+        }
       }}>
         <Select required name="target" label="Destinatar">
           <option value="">Alege grupa sau elevul</option>
