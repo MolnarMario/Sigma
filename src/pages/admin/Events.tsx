@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Modal, PageHeader, Select, Table, Textarea } from '../../components/ui'
-import { useQuery } from '../../lib/query'
+import { confirmDeleteEvent, deleteEvent } from '../../lib/events'
+import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
+import { useToast } from '../../lib/toast'
 import type { Child, EventRsvp, SigmaEvent } from '../../lib/types'
 import { eventKinds, linkStyle, value } from './admin'
 import { Editor, type EditorProps } from './Forms'
@@ -42,6 +44,18 @@ export default function Events() {
     event_rsvps(response, children(id, full_name, active))
   `).order('starts_at', { ascending: false }).overrideTypes<EventRow[], { merge: false }>(), [])
   const event = data?.find(e => e.id === selected)
+  const toast = useToast()
+  const remove = useMutation(deleteEvent)
+  const [removing, setRemoving] = useState<string>()
+  async function onDelete(e: SigmaEvent) {
+    if (!confirmDeleteEvent(e.title)) return
+    setRemoving(e.id)
+    const { error } = await remove.mutate(e.id)
+    setRemoving(undefined)
+    if (error) toast.error(error)
+    else toast.success('Evenimentul a fost șters.')
+    await refetch()
+  }
   return (
     <>
       <PageHeader title="Evenimente" actions={<Button onClick={() => setDialog('new')}>+ Eveniment nou</Button>} />
@@ -51,7 +65,11 @@ export default function Events() {
           {data.map(e => {
             const rows = guests(e)
             return (
-              <Card key={e.id} title={e.title} actions={<Badge tone="brand">{eventKinds[e.kind]}</Badge>}>
+              <Card key={e.id} title={e.title} actions={<div className="flex items-center gap-2">
+                <Badge tone="brand">{eventKinds[e.kind]}</Badge>
+                <Button size="sm" variant="ghost" className="text-red-700! hover:bg-red-50!" loading={removing === e.id}
+                  disabled={!!removing} onClick={() => void onDelete(e)}>Șterge</Button>
+              </div>}>
                 <p className="font-medium">{new Date(e.starts_at).toLocaleString('ro-RO', { dateStyle: 'long', timeStyle: 'short' })}
                   {e.location && ' · ' + e.location}</p>
                 {e.description && <p className="mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-slate-600">{e.description}</p>}
