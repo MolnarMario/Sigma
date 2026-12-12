@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { kinds } from './kinds'
 import { Tex } from '../../components/Tex'
 import { Button, ErrorBox, Input, Loading, Select, Textarea } from '../../components/ui'
@@ -9,6 +9,56 @@ import type { AnswerKey, ItemKind, WorksheetItem } from '../../lib/types'
 const MathField = lazy(() => import('../../components/MathField'))
 
 
+const Keyboard = lazy(() => import('../../components/MathField').then(m => ({ default: m.Keyboard })))
+
+function Prompt({ initial = '' }: { initial?: string }) {
+  const [value, setValue] = useState(initial)
+  const [range, setRange] = useState<{ start: number; end: number; delimiter: string } | null>(null)
+  const area = useRef<HTMLTextAreaElement>(null)
+
+  function toggle() {
+    const input = area.current!
+    if (range) {
+      setRange(null)
+      input.focus()
+      input.setSelectionRange(range.end, range.end)
+      return
+    }
+    const start = input.selectionStart
+    const end = input.selectionEnd
+    // Edit the whole formula while preserving its original delimiters.
+    for (const match of value.matchAll(/(?<!\\)(\$\$|\$)([\s\S]+?)(?<!\\)\1/g)) {
+      const right = match.index + match[0].length
+      if (start >= match.index && end <= right && start < right) {
+        setRange({ start: match.index, end: right, delimiter: match[1] })
+        return
+      }
+    }
+    setRange({ start, end, delimiter: '' })
+  }
+
+  function update(formula: string) {
+    if (!range) return
+    const delimiter = formula ? range.delimiter || '$' : ''
+    const insert = delimiter + formula + delimiter
+    setValue(value.slice(0, range.start) + insert + value.slice(range.end))
+    setRange({ ...range, end: range.start + insert.length, delimiter })
+  }
+
+  return <div className="min-w-0 space-y-2">
+    <Textarea ref={area} required rows={3} name="prompt" label="Enunț" value={value}
+      onFocus={() => setRange(null)} onChange={e => setValue(e.target.value)}
+      placeholder="Calculează $x^2 + 1$ pentru $x = 3$." />
+    <Button size="sm" variant="secondary" aria-expanded={!!range} onClick={toggle}>
+      {range ? 'Gata · Înapoi la text' : '∑ Tastatură matematică'}
+    </Button>
+    {range && <Suspense fallback={<Loading />}>
+      <Keyboard value={value.slice(range.start + range.delimiter.length, range.end - range.delimiter.length)} change={update} />
+    </Suspense>}
+    <p className="text-sm text-slate-500">Scrie LaTeX între $ și $ sau pune cursorul în text ori într-o formulă și deschide tastatura.</p>
+    {value && <Tex className="block overflow-x-auto py-2 whitespace-pre-wrap text-brand-700">{value}</Tex>}
+  </div>
+}
 function Mixed({ label, name, initial }: { label: string; name: string; initial?: string | null }) {
   const [value, set] = useState(initial ?? '')
   return <div>
@@ -35,6 +85,7 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
     const form = new FormData(e.currentTarget)
     const get = (name: string) => String(form.get(name) ?? '').trim()
     let answer: AnswerKey
+    if (get('prompt').includes('\\placeholder')) return setError('Completează formula din enunț.')
     if (!get('prompt') || !get('solution')) return setError('Completează enunțul și soluția.')
     switch (kind) {
       case 'numeric':
@@ -60,8 +111,7 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
     <Select label="Tip" value={kind} onChange={e => setKind(e.target.value as ItemKind)}>
       {Object.entries(kinds).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
     </Select>
-    <p className="text-sm text-slate-500">Scrie formulele între $ și $, de exemplu $x^2$.</p>
-    <Mixed name="prompt" label="Enunț" initial={item?.prompt} />
+    <Prompt initial={item?.prompt} />
     {kind === 'numeric' && <div className="grid grid-cols-2 gap-3">
       <Input label="Valoare" name="value" type="number" step="any" required defaultValue={key && 'value' in key && typeof key.value === 'number' ? key.value : ''} />
       <Input label="Toleranță" name="tolerance" type="number" min="0" step="any" required defaultValue={key && 'tolerance' in key ? key.tolerance : 0} />
