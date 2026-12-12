@@ -14,11 +14,12 @@ import type { SubscriptionStatus } from '../lib/types'
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 // ── Button ──────────────────────────────────────────────────────────
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
 type ButtonSize = 'sm' | 'md' | 'lg'
 
 const BTN_VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
+  accent: 'bg-accent-600 text-white hover:bg-accent-700 shadow-sm',
   secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 shadow-sm',
   ghost: 'text-slate-600 hover:bg-slate-100',
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
