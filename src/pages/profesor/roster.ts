@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase'
 import type { Child, Group } from '../../lib/types'
 import { grades } from '../admin/admin'
 
+export const rosterTitle = 'Elevii mei'
+
 type GroupInfo = Pick<Group, 'id' | 'name'>
 type Student = Pick<Child, 'id' | 'full_name' | 'grade' | 'birth_date' | 'active'>
 type GroupRow = GroupInfo & { group_members: { children: Student | null }[] }
