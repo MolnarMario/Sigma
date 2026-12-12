@@ -7,6 +7,7 @@ import { useToast } from '../../lib/toast'
 import type { Child, Group, SubscriptionView } from '../../lib/types'
 import { byGrade, date, grades, linkStyle, money, remaining, today, value } from './admin'
 import { Editor, type EditorProps } from './Forms'
+import { category, perSession, planGroups, plans, validUntil } from './plans'
 
 type Row = SubscriptionView & { children: { full_name: string }; groups: { name: string } | null }
 type Member = Pick<Child, 'id' | 'full_name' | 'grade'> & { group_members: { group_id: string }[] }
@@ -38,6 +39,7 @@ export function SubscriptionList({ childId }: { childId?: string }) {
             </> },
             { key: 'kind', header: 'Abonament', render: s => <>
               <p>{s.kind === 'sedinte' ? <strong>{s.sessions_used} / {s.sessions_total} ședințe folosite</strong> : 'Pe perioadă'}</p>
+              {s.notes && <p className="text-xs text-slate-600">{s.notes}</p>}
               <p className="text-xs text-slate-500">{date(s.start_date)}{s.end_date && ' – ' + date(s.end_date)}</p>
             </> },
             { key: 'status', header: 'Stare', render: s => <>
@@ -85,6 +87,7 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
   const [child, setChild] = useState(childId ?? '')
   const [picked, setPicked] = useState<{ child: string; group: string } | null>(null)
   const [kind, setKind] = useState('sedinte')
+  const [code, setCode] = useState('')
   const [start, setStart] = useState(today)
   const { data, error, refetch } = useQuery(() => {
     const query = supabase.from('children').select('id, full_name, grade, group_members(group_id)').order('full_name')
@@ -102,6 +105,9 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
   const suggested = own[0]?.id ?? other.find(g => g.grade === member?.grade)?.id ?? ''
   const group = picked?.child === child ? picked.group : suggested
   const enroll = !!group && !inGroup(group)
+  const plan = plans.find(p => p.code === code)
+  // pachetele sunt toate pe număr de ședințe
+  const type = plan ? 'sedinte' : kind
   return (
     <Editor {...props} title="Abonament nou" success="Abonament creat" save={async form => {
       if (!member) throw new Error('Alege un elev.')
@@ -116,10 +122,11 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
         created = rows.length > 0
       }
       const result = await supabase.from('subscriptions').insert({
-        child_id: child, group_id: group || null, kind, start_date: start,
-        sessions_total: kind === 'sedinte' ? Number(form.get('total')) : null,
-        end_date: kind === 'perioada' ? value(form, 'end') : null,
+        child_id: child, group_id: group || null, kind: type, start_date: start,
+        sessions_total: type === 'sedinte' ? Number(form.get('total')) : null,
+        end_date: type === 'perioada' || plan ? value(form, 'end') || null : null,
         price: Number(form.get('price')), ...payment(form.has('paid')),
+        notes: plan ? `${plan.code} · ${plan.name} · ${category(plan)}` : null,
       }).select('id').single()
       // abonamentul n-a fost creat → nu lăsăm elevul înscris într-o grupă pe care n-a ales-o nimeni
       if (result.error && created) await supabase.from('group_members').delete().match({ child_id: child, group_id: group })
@@ -142,17 +149,29 @@ function SubscriptionEditor({ childId, ...props }: EditorProps & { childId?: str
             {other.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
           </optgroup>}
         </Select>
-        <Select label="Tip abonament" value={kind} onChange={e => setKind(e.target.value)}>
+        <Select label="Pachet" value={code} onChange={e => setCode(e.target.value)}
+          hint={plan && `${plan.sessions} ședințe × ${money(perSession(plan))} · ${plan.minutes} min · reducere ${plan.discount}% · `
+            + (plan.validity === 'an' ? 'valabil sept.–iun.' : `valabil ${plan.validity} săptămâni`)}>
+          <option value="">Personalizat (completez manual)</option>
+          {planGroups(member?.grade).map(([label, list]) => <optgroup key={label} label={label}>
+            {list.map(p => <option key={p.code} value={p.code}>{p.code} · {p.name} · {p.sessions} ședințe · {money(p.price)}</option>)}
+          </optgroup>)}
+        </Select>
+        {!plan && <Select label="Tip abonament" value={kind} onChange={e => setKind(e.target.value)}>
           <option value="sedinte">Număr de ședințe</option>
           <option value="perioada">Perioadă</option>
-        </Select>
+        </Select>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Input type="date" label="Data de început" value={start} onChange={e => setStart(e.target.value)} required />
-          {kind === 'sedinte'
-            ? <Input key="total" type="number" label="Număr de ședințe" name="total" min={1} max={2147483647} defaultValue={8} required />
+          {type === 'sedinte'
+            ? <Input key={'total-' + code} type="number" label="Număr de ședințe" name="total" min={1} max={2147483647}
+                defaultValue={plan?.sessions ?? 8} required />
             : <Input key="end" type="date" label="Data de sfârșit" name="end" min={start} required />}
         </div>
-        <Input type="number" label="Preț (lei)" name="price" min={0} step="0.01" max="99999999.99" required />
+        {plan && <Input key={`valid-${code}-${start}`} type="date" label="Valabil până la (opțional)" name="end" min={start}
+          defaultValue={validUntil(plan, start)} hint="După această dată ședințele rămase nu se mai consumă." />}
+        <Input key={'price-' + code} type="number" label="Preț (lei)" name="price" min={0} step="0.01" max="99999999.99"
+          defaultValue={plan?.price} required />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="paid" /> Achitat</label>
       </>}
     </Editor>
