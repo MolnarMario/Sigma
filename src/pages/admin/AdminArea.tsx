@@ -8,6 +8,7 @@ import Teachers from './Teachers'
 import Groups from './Groups'
 import Subscriptions from './Subscriptions'
 import Events from './Events'
+import Notifications from './Notifications'
 
 const NAV: NavItem[] = [
   { to: '/admin', label: 'Panou', icon: '▦', end: true },
@@ -30,7 +31,7 @@ export default function AdminArea() {
         <Route path="grupe" element={<Groups />} />
         <Route path="abonamente" element={<Subscriptions />} />
         <Route path="evenimente" element={<Events />} />
-        <Route path="notificari/*" element={<Placeholder title="Notificări WhatsApp" phase={6} />} />
+        <Route path="notificari" element={<Notifications />} />
         <Route path="*" element={<Placeholder title="Pagina nu există" backTo="/admin" />} />
       </Routes>
     </RoleLayout>

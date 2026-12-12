@@ -48,8 +48,13 @@ export function normalizePhone(phone: string): string {
   return digits
 }
 
-/** `link` e o cale relativă din `notifications.link` (ex. /fisa/abc); o facem absolută. */
+/** Textul exact care pleacă pe WhatsApp: mesajul + link-ul absolut, dacă există. */
+export function waText(message: string, link?: string | null): string {
+  // `link` e o cale relativă din `notifications.link` (ex. /fisa/abc); o facem absolută.
+  // Doar căi din aplicație: un „//alt-site” sau „https://…” ar trimite părintele în afara ei.
+  return link && /^\/(?![/\\])/.test(link) ? `${message}\n${new URL(link, window.location.origin).href}` : message
+}
+
 export function waLink(phone: string, message: string, link?: string | null): string {
-  const full = link ? `${message}\n${new URL(link, window.location.origin).href}` : message
-  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(full)}`
+  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(waText(message, link))}`
 }
