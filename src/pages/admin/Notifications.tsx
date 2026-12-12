@@ -3,16 +3,17 @@
 // aplicația nu poate ști dacă mesajul a plecat: marcăm „trimisă” la deschidere, cu „Mută înapoi”.
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Modal, PageHeader, Select } from '../../components/ui'
 import { dbErrorRo, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
-import type { Notification, NotificationKind, NotificationStatus } from '../../lib/types'
+import type { Notification, NotificationKind, NotificationStatus, Role } from '../../lib/types'
 import { waLink, waText } from '../../lib/whatsapp'
 import { linkStyle, matches } from './admin'
 
 type Row = Notification & {
-  profiles: { full_name: string; phone: string | null } | null
+  profiles: { full_name: string; phone: string | null; role: Role } | null
   children: { full_name: string } | null
 }
 
@@ -62,7 +63,7 @@ export default function Notifications() {
   const [search, setSearch] = useState('')
   const [queue, setQueue] = useState<Row[] | null>(null)
   const list = useQuery(() => {
-    let q = supabase.from('notifications').select('*, profiles(full_name, phone), children(full_name)')
+    let q = supabase.from('notifications').select('*, profiles(full_name, phone, role), children(full_name)')
     if (tab === 'pending') q = q.eq('status', 'in_asteptare')
     if (tab === 'sent') q = q.in('status', ['trimis', 'simulat'])
     // În așteptare: cele mai vechi primele, ca o coadă. În rest: cele mai noi primele.
@@ -135,17 +136,20 @@ function NotificationItem({ n, onStatus }: { n: Row; onStatus: (s: NotificationS
   return (
     <li className="space-y-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-medium text-slate-900">
-            {n.profiles?.full_name ?? 'Destinatar șters'}
-            {phone ? <span className="ml-2 text-sm font-normal text-slate-500 tabular-nums">{phone}</span>
-              : <Badge tone="red" className="ml-2">Fără telefon</Badge>}
-          </p>
-          <p className="text-xs text-slate-500">
-            {n.children && n.child_id && <><Link className={linkStyle} to={'/admin/elevi/' + n.child_id}>{n.children.full_name}</Link> · </>}
-            <time dateTime={n.created_at}>{when(n.created_at)}</time>
-            {n.sent_at && n.status !== 'in_asteptare' && <> · trimisă {when(n.sent_at)}</>}
-          </p>
+        <div className="flex min-w-0 items-start gap-3">
+          <Avatar name={n.profiles?.full_name ?? ''} kind={n.profiles?.role ?? null} />
+          <div className="min-w-0">
+            <p className="font-medium text-slate-900">
+              {n.profiles?.full_name ?? 'Destinatar șters'}
+              {phone ? <span className="ml-2 text-sm font-normal text-slate-500 tabular-nums">{phone}</span>
+                : <Badge tone="red" className="ml-2">Fără telefon</Badge>}
+            </p>
+            <p className="text-xs text-slate-500">
+              {n.children && n.child_id && <><Link className={linkStyle} to={'/admin/elevi/' + n.child_id}>{n.children.full_name}</Link> · </>}
+              <time dateTime={n.created_at}>{when(n.created_at)}</time>
+              {n.sent_at && n.status !== 'in_asteptare' && <> · trimisă {when(n.sent_at)}</>}
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1">
           <Badge tone="blue">{KIND_LABEL[n.kind]}</Badge>
@@ -228,8 +232,10 @@ function SendQueue({ queue, onClose }: { queue: Row[]; onClose: () => void }) {
           <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(index / queue.length) * 100}%` }} />
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="font-medium">{n.profiles?.full_name ?? 'Destinatar'}
-            <span className="ml-2 text-sm font-normal text-slate-500 tabular-nums">{phoneOf(n)}</span></p>
+          <p className="flex min-w-0 items-center gap-2 font-medium">
+            <Avatar name={n.profiles?.full_name ?? ''} kind={n.profiles?.role ?? null} size="sm" />
+            {n.profiles?.full_name ?? 'Destinatar'}
+            <span className="text-sm font-normal text-slate-500 tabular-nums">{phoneOf(n)}</span></p>
           <Badge tone="blue">{KIND_LABEL[n.kind]}</Badge>
         </div>
         {n.children && <p className="text-sm text-slate-500">Elev: {n.children.full_name}</p>}
