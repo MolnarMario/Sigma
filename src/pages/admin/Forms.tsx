@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Child } from '../../lib/types'
 import { normalizePhone } from '../../lib/whatsapp'
-import { grades, value } from './admin'
+import { grades, today, value } from './admin'
 
 export type EditorProps = {
   onClose: () => void
@@ -56,12 +56,14 @@ export function GradeSelect({ grade, empty }: { grade?: number | null; empty?: s
 export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }) {
   return (
     <Editor {...props} title={child ? 'Editează copilul' : 'Copil nou'} success="Copil salvat" save={form => {
-      const row = { full_name: value(form, 'name'), grade: Number(form.get('grade')), active: form.has('active') }
+      const row = { full_name: value(form, 'name'), grade: Number(form.get('grade')), active: form.has('active'),
+        birth_date: value(form, 'birth_date') || null }
       const table = supabase.from('children')
       return (child ? table.update(row).eq('id', child.id) : table.insert(row)).select('id').single()
     }}>
       <Input name="name" label="Nume complet" defaultValue={child?.full_name} required pattern=".*\S.*" />
       <GradeSelect grade={child?.grade} />
+      <Input name="birth_date" type="date" label="Data nașterii (opțional)" max={today()} defaultValue={child?.birth_date ?? ''} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="active" defaultChecked={child?.active ?? true} /> Copil activ
       </label>

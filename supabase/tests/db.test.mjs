@@ -117,8 +117,73 @@ await as('prof.ionescu@sigma.demo', () => q(`delete from sessions where id=$1`, 
 check('ștergerea ședinței restituie ședința (Ana 6/8)',
   (await q(`select sessions_used from subscriptions where child_id='20000000-0000-0000-0000-000000000001'`))[0].sessions_used === 6);
 
+// ── Modul profesor: aceeași listă de pe telefon, inclusiv reîncercări ──
+const groupV = '30000000-0000-0000-0000-000000000001';
+const ana = '20000000-0000-0000-0000-000000000001';
+const sofia = '20000000-0000-0000-0000-000000000002';
+const irinaId = '20000000-0000-0000-0000-000000000003';
+const marks = { [ana]: 'prezent', [sofia]: 'absent', [irinaId]: 'prezent' };
+const balances = () => q('select * from teacher_balances($1)', [groupV]);
+const saveMarks = (rows, topic = 'Fracții') => q(
+  "select save_attendance($1, (now() at time zone 'Europe/Bucharest')::date, $2, $3) as id",
+  [groupV, topic, JSON.stringify(rows)]);
+const absences = async () => (await q("select count(*)::int n from notifications where kind='absenta'"))[0].n;
+const beforeAbsences = await absences();
+await as('prof.marin@sigma.demo', async () => {
+  check('Marin nu vede grupa lui Ionescu', !(await q('select id from groups where id=$1', [groupV])).length);
+  check('Marin nu vede soldurile grupei lui Ionescu', !(await balances()).length);
+  check('Marin nu poate salva catalogul lui Ionescu', await fails(() => saveMarks(marks)));
+  check('Pachetul epuizat arată zero', (await q("select * from teacher_balances('30000000-0000-0000-0000-000000000002')"))
+    .some(row => row.sessions_left === 0));
+});
+await as(null, async () => check('Soldurile nu sunt publice', await fails(balances)));
+await as('parinte.popescu@sigma.demo', async () => check('Părintele nu vede soldurile grupei', !(await balances()).length));
+await as('prof.ionescu@sigma.demo', async () => {
+  const left = async () => (await balances()).find(row => row.child_id === ana).sessions_left;
+  check('Ana are două ședințe rămase', await left() === 2);
+  check('Irina are abonament pe perioadă', (await balances()).find(row => row.child_id === irinaId).kind === 'perioada');
+  check('Listă incompletă respinsă fără consum', await fails(() => saveMarks({ [ana]: 'prezent' })) && await left() === 2);
+  const [{ id }] = await saveMarks(marks);
+  const [again] = await saveMarks(marks, 'Procente');
+  check('Resalvarea păstrează ședința și consumă o singură dată', id === again.id && await left() === 1);
+  check('Tema și toate prezențele sunt în istoric', (await q(
+    "select a.status from sessions s join attendance a on a.session_id=s.id where s.id=$1 and s.topic='Procente'", [id])).length === 3);
+  check('Un copil în plus anulează toate modificările', await fails(() => saveMarks({
+    ...marks, [ana]: 'absent', '20000000-0000-0000-0000-000000000004': 'prezent',
+  })) && await left() === 1);
+  await saveMarks({ ...marks, [ana]: 'absent' });
+  check('Corectura din catalog restituie ședința', await left() === 2);
+  await q('delete from sessions where id=$1', [id]);
+});
+check('O notificare pentru fiecare absență, fără duplicate', await absences() === beforeAbsences + 2);
+
+// ── Redeschiderea și corectarea aceluiași feedback ──
+const feedbackId = await as('prof.ionescu@sigma.demo', async () => {
+  const [original] = await q(`select id from feedback where child_id=$1 and group_id=$2 and author_id=me()
+    order by created_at desc limit 1`, [ana, groupV]);
+  check('Profesorul regăsește feedbackul salvat', !!original);
+  for (const body of ['Primul text corectat', 'Ultima variantă']) {
+    await q('update feedback set body=$1 where id=$2 and author_id=me() returning id', [body, original.id]);
+  }
+  const messages = await q('select id, body from feedback where child_id=$1 and group_id=$2 and author_id=me()', [ana, groupV]);
+  check('Două corecturi păstrează același feedback și istoricul', messages.length === 2 &&
+    messages.some(row => row.id === original.id && row.body === 'Ultima variantă'));
+  return original.id;
+});
+const feedbackNotifications = () => q('select message from notifications where feedback_id=$1', [feedbackId]);
+const pending = await feedbackNotifications();
+check('O singură notificare cu textul corectat', pending.length === 1 && pending[0].message.includes('Ultima variantă'));
+await as('prof.marin@sigma.demo', async () => {
+  check('Alt profesor nu poate modifica mesajul', !(await q(
+    "update feedback set body='Alt text' where id=$1 returning id", [feedbackId])).length);
+});
+await q("update notifications set status='trimis' where feedback_id=$1", [feedbackId]);
+await as('prof.ionescu@sigma.demo', () => q("update feedback set body='Varianta finală' where id=$1", [feedbackId]));
+check('O notificare deja trimisă rămâne neschimbată', (await feedbackNotifications())[0].message === pending[0].message);
+
 // ── RLS: părinte ──
 await as('parinte.popescu@sigma.demo', async () => {
+  check('Părintele vede ultima variantă', (await q('select body from feedback where id=$1', [feedbackId]))[0].body === 'Varianta finală');
   const kids = await q(`select full_name from children order by 1`);
   check('Popescu vede doar Ana și Matei', kids.length === 2, kids.map((k) => k.full_name).join(', '));
   check('Popescu vede 2 abonamente', (await q(`select * from v_subscriptions`)).length === 2);
@@ -225,6 +290,53 @@ await as('prof.marin@sigma.demo', async () => {
   check('Marin NU poate modifica fișa Ionescu', (await q(`update worksheets set title='hack' returning id`)).length === 0);
   check('Marin vede doar submisia lui David', (await q(`select * from submissions`)).length === 1);
 });
+
+// ── Copiii mei și activități organizate de profesor ──
+const davidId = '20000000-0000-0000-0000-000000000004';
+const createEvent = children => q(`select teacher_event(p_children => $1::uuid[], p_title => 'Origami',
+  p_start => current_date + time '15:30' + interval '2 days', p_minutes => 90,
+  p_audience => 'Clasa a V-a', p_location => 'Sala 1', p_description => 'Triunghiuri') id`, [children]);
+const addGuests = (id, children) => q('select teacher_event($1::uuid[], $2::uuid)', [children, id]);
+const activityId = await as('prof.ionescu@sigma.demo', async () => {
+  const [child] = await q('select birth_date from children where id=$1', [ana]);
+  check('Data nașterii este disponibilă pentru calculul vârstei', !!child.birth_date);
+  const [personal] = await q("insert into feedback(child_id,body) values ($1,'Individual') returning id", [ana]);
+  await q("update feedback set body='Progres' where id=$1 and group_id is null", [personal.id]);
+  check('Feedbackul individual rămâne separat de cel de la grupă', (await q(
+    'select body from feedback where child_id=$1 and author_id=me() and group_id is null', [ana]))[0].body === 'Progres'
+    && (await q('select body from feedback where id=$1', [feedbackId]))[0].body === 'Varianta finală');
+  check('Evenimentul cere invitați', await fails(() => createEvent([])));
+  check('Nu se pot invita copii de la alt profesor', await fails(() => createEvent([ana, davidId])));
+  check('O invitație respinsă nu lasă eveniment parțial', !(await q("select id from events where title='Origami'")).length);
+  check('Data din trecut este respinsă', await fails(() =>
+    q("select teacher_event(array[$1::uuid], p_title=>'Vechi', p_start=>timestamp '2020-01-01')", [ana])));
+  const [{ id }] = await createEvent([ana, ana]);
+  const [event] = await q(`select audience, created_by=me() as mine,
+    to_char(starts_at at time zone 'Europe/Bucharest','HH24:MI') as local_time,
+    ends_at-starts_at = interval '90 minutes' as duration from events where id=$1`, [id]);
+  check('Profesorul vede activitatea, ora locală, durata și publicul', event.mine && event.local_time === '15:30'
+    && event.duration && event.audience === 'Clasa a V-a');
+  await addGuests(id, [ana, irinaId]);
+  check('Completarea listei nu dublează invitații', (await q('select * from event_children where event_id=$1', [id])).length === 2);
+  return id;
+});
+check('O notificare pentru fiecare familie invitată', (await q(
+  "select * from notifications where kind='eveniment_nou' and link=$1", ['/parinte/evenimente/' + activityId])).length === 2);
+await as('prof.marin@sigma.demo', async () => {
+  check('Marin nu vede evenimentul creat de Ionescu', !(await q('select id from events where id=$1', [activityId])).length);
+  check('Marin nu poate completa lista lui Ionescu', await fails(() => addGuests(activityId, [davidId])));
+});
+await as('parinte.dumitru@sigma.demo', async () => {
+  check('Alt copil din aceeași grupă nu primește automat invitația', !(await q('select id from events where id=$1', [activityId])).length);
+  check('Părinții nu pot organiza activități ca profesori', await fails(() => createEvent([sofia])));
+});
+await as('parinte.popescu@sigma.demo', async () => {
+  check('Familia vede activitatea și numai invitația proprie', (await q('select id from events where id=$1', [activityId])).length === 1
+    && (await q('select * from event_children where event_id=$1', [activityId])).length === 1);
+  await q("insert into event_rsvps(event_id,child_id,response) values ($1,$2,'particip')", [activityId, ana]);
+});
+await as('prof.ionescu@sigma.demo', async () => check('Profesorul vede confirmarea părintelui', (await q(
+  'select response from event_rsvps where event_id=$1 and child_id=$2', [activityId, ana]))[0].response === 'particip'));
 
 console.log(failures ? `\n${failures} TESTE PICATE` : '\nTOATE TESTELE AU TRECUT');
 process.exit(failures ? 1 : 0);

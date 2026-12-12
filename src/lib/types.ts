@@ -31,6 +31,7 @@ export interface Profile {
 export interface Child {
   id: Uuid
   full_name: string
+  birth_date: DateOnly | null
   grade: number
   active: boolean
   notes: string | null
@@ -103,6 +104,7 @@ export interface Feedback {
 export interface SigmaEvent {
   id: Uuid
   title: string
+  audience: string | null
   kind: EventKind
   description: string | null
   location: string | null
