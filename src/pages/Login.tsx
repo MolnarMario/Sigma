@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { FullScreenLoading } from '../components/RequireRole'
 import { Button, Input } from '../components/ui'
 import { ROLE_HOME, ROLE_LABEL, useAuth } from '../lib/auth'
@@ -65,10 +65,10 @@ export default function Login() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand-50 to-slate-50 px-4 py-10">
-      <Link to="/" className="mb-6 flex items-center gap-2 text-2xl font-bold text-brand-700">
+      <div className="mb-6 flex items-center gap-2 text-2xl font-bold text-brand-700">
         <span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white">Σ</span>
         Sigma
-      </Link>
+      </div>
 
       <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="mb-1 text-lg font-semibold text-slate-900">Intră în cont</h1>

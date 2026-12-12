@@ -37,7 +37,7 @@ export default function NotLinked() {
             variant="secondary"
             onClick={async () => {
               await signOut()
-              navigate('/login', { replace: true })
+              navigate('/', { replace: true })
             }}
           >
             Ieși din cont

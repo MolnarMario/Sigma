@@ -7,7 +7,7 @@ import { Loading } from './ui'
 
 /**
  * Protejează o zonă din aplicație:
- *  - fără sesiune → /login (și revine aici după login)
+ *  - fără sesiune → pagina de login (/) (și revine aici după login)
  *  - cont fără profil → ecranul „cont neasociat”
  *  - alt rol → panoul rolului său
  *
@@ -18,7 +18,7 @@ export function RequireRole({ role, children }: { role: Role | Role[]; children:
   const location = useLocation()
 
   if (loading) return <FullScreenLoading />
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (!session) return <Navigate to="/" replace state={{ from: location.pathname + location.search }} />
   if (!profile) return <NotLinked />
 
   const allowed = Array.isArray(role) ? role : [role]
