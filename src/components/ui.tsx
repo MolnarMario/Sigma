@@ -7,7 +7,7 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
+  type ComponentPropsWithRef,
 } from 'react'
 import type { SubscriptionStatus } from '../lib/types'
 
@@ -409,7 +409,7 @@ export function Select({ label, hint, error, className, id, children, ...rest }:
   )
 }
 
-export function Textarea({ label, hint, error, className, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps) {
+export function Textarea({ label, hint, error, className, id, ...rest }: ComponentPropsWithRef<'textarea'> & FieldProps) {
   const auto = useId()
   const fid = id ?? auto
   return (

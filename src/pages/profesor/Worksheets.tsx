@@ -68,7 +68,7 @@ function Detail({ id, teacher }: { id: string; teacher: string }) {
     {remove.error && <ErrorBox message={remove.error} />}
     {items.loading && <Loading />}
     {items.data?.map(item => <Card key={item.id} title={item.position + '. ' + kinds[item.kind]} actions={item.points + ' p'}>
-      {editing === item ? <ItemEditor sheet={id} item={item} position={item.position} close={() => edit(null)} refresh={items.refetch} /> :
+      {editing && editing !== 'new' && editing.id === item.id ? <ItemEditor sheet={id} item={item} position={item.position} close={() => edit(null)} refresh={items.refetch} /> :
         <div className="space-y-3 overflow-x-auto">
           <Tex className="whitespace-pre-wrap">{item.prompt}</Tex>
           {item.options?.map((o, i) => <p key={i}>{'index' in item.answer && item.answer.index === i ? '✓ ' : '○ '}<Tex>{o}</Tex></p>)}

@@ -22,3 +22,12 @@ body,
 body {
   @apply bg-slate-50 text-slate-800 antialiased;
 }
+
+.sigma-formula {
+  color-scheme: light;
+  --caret-color: var(--color-brand-600);
+  --selection-background-color: var(--color-brand-100);
+}
+.sigma-formula:focus-within { outline: 2px solid var(--color-brand-500); }
+.sigma-formula::part(virtual-keyboard-toggle),
+.sigma-formula::part(menu-toggle) { display: none; }
