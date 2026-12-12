@@ -150,6 +150,11 @@ await as('admin@sigma.demo', async () => {
   check('email normalizat', p.email === 'nou.parinte@sigma.demo');
 });
 
+// ── clase: doar I–VIII ──
+check('clasa 0 (pregătitoare) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 0)`)));
+check('clasa IX (liceu) respinsă', await fails(() => q(`insert into children (full_name, grade) values ('X', 9)`)));
+check('grupă de clasa a XII-a respinsă', await fails(() => q(`insert into groups (name, grade) values ('X', 12)`)));
+
 // ── demo admin: grupă, profesor, frați, abonamente și invitații ──
 await as('admin@sigma.demo', async () => {
   const [group] = await q(`insert into groups (name, grade, weekdays, start_time, end_time)

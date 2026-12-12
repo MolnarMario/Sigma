@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Child, Group } from '../../lib/types'
 import { normalizePhone } from '../../lib/whatsapp'
-import { byGrade, grades, value } from './admin'
+import { byGrade, gradeOptions, value } from './admin'
 
 export type EditorProps = {
   onClose: () => void
@@ -53,7 +53,7 @@ export function GradeSelect({ grade, empty, onChange }: {
     <Select label="Clasă" name="grade" defaultValue={grade ?? ''} required={!empty}
       onChange={onChange && (e => onChange(e.target.value))}>
       <option value="">{empty ?? 'Alege clasa'}</option>
-      {grades.map((g, i) => <option key={i} value={i}>{g}</option>)}
+      {gradeOptions.map(g => <option key={g.grade} value={g.grade}>{g.name}</option>)}
     </Select>
   )
 }

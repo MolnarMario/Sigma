@@ -4,7 +4,7 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, 
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Child, Profile } from '../../lib/types'
-import { grades, linkStyle, matches } from './admin'
+import { gradeOptions, grades, linkStyle, matches } from './admin'
 import { ChildEditor, ProfileEditor } from './Forms'
 
 type ChildRow = Child & { child_parents: { profiles: Pick<Profile, 'full_name'> }[] }
@@ -46,7 +46,7 @@ export default function Children() {
           </div>
           {!showParents && <Select aria-label="Clasă" value={grade} onChange={e => setGrade(e.target.value)}>
             <option value="">Toate clasele</option>
-            {grades.map((g, i) => <option key={i} value={i}>{g}</option>)}
+            {gradeOptions.map(g => <option key={g.grade} value={g.grade}>{g.name}</option>)}
           </Select>}
         </div>
         {query.error ? <ErrorBox message={query.error} onRetry={query.refetch} /> : !query.data ? <Loading /> :
