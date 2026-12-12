@@ -8,6 +8,8 @@ export type SubscriptionStatus = 'viitor' | 'activ' | 'expira_curand' | 'expirat
 export type AttendanceStatus = 'prezent' | 'absent'
 export type EventKind = 'atelier' | 'concurs' | 'serbare' | 'altul'
 export type RsvpResponse = 'particip' | 'nu_particip'
+import type { Template } from './template'
+
 export type ItemKind = 'numeric' | 'grila' | 'adevarat_fals' | 'completare'
 export type NotificationKind =
   | 'abonament_expira' | 'abonament_expirat' | 'reminder_plata' | 'eveniment_nou'
@@ -127,6 +129,7 @@ export interface Worksheet {
   title: string
   description: string | null
   chapter: string | null
+  subchapter: string | null
   grade: number | null
   author_id: Uuid | null
   created_at: Timestamp
@@ -150,6 +153,17 @@ export interface WorksheetItem {
   hint: string | null
   solution: string | null
   points: number
+  template: Template | null // doar la exercițiile cu valori generate (variantele sunt în item_variants)
+}
+
+/** O variantă generată dintr-un șablon; elevul primește una, aleasă de baza de date. */
+export interface ItemVariant {
+  item_id: Uuid
+  idx: number
+  prompt: string
+  answer: AnswerKey
+  hint: string | null
+  solution: string | null
 }
 
 export interface Assignment {
@@ -159,6 +173,8 @@ export interface Assignment {
   child_id: Uuid | null
   due_at: Timestamp | null
   assigned_by: Uuid | null
+  same_variant: boolean // toți elevii primesc aceleași valori
+  allow_retry: boolean // elevul poate relua fișa, cu alte valori
   created_at: Timestamp
 }
 
@@ -176,6 +192,7 @@ export interface SubmissionView {
   started_at: Timestamp | null
   submitted_at: Timestamp | null
   percent: number | null
+  attempts: number // încercări trimise; scorul e al ultimei
 }
 
 export interface Notification {
@@ -238,6 +255,8 @@ export interface Fisa {
   submitted_at: Timestamp | null
   score: number | null
   max_score: number | null
+  attempt: number
+  can_retry: boolean
   items: FisaItem[]
 }
 

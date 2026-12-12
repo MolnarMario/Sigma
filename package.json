@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:db": "node supabase/tests/db.test.mjs",
+    "test:unit": "node --test tests/",
     "db:bundle": "node scripts/bundle-sql.mjs",
     "demo:users": "node --env-file=.env.local scripts/create-demo-users.mjs"
   },

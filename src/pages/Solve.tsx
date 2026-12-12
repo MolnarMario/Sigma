@@ -11,7 +11,8 @@ type Answer = { value: string | boolean } | { index: number }
 type Progress = { answer: Answer; correct: boolean; done: boolean; earned: number }
 type Item = Omit<WorksheetItem, 'answer' | 'worksheet_id'> & { state: Progress | null }
 type Score = { score: number; max_score: number }
-type Sheet = Score & { title: string; description: string | null; child_name: string; due_at: string | null; submitted_at: string | null; items: Item[] }
+type Sheet = Score & { title: string; description: string | null; child_name: string; due_at: string | null; submitted_at: string | null
+  attempt: number; can_retry: boolean; items: Item[] }
 
 export default function Solve() {
   const { token } = useParams()
@@ -23,17 +24,32 @@ function Session({ token }: { token: string }) {
   const [updates, setUpdates] = useState<Record<string, Progress & Pick<Item, 'hint' | 'solution'>>>({})
   const [score, setScore] = useState<Score>()
   const submit = useMutation(() => supabase.rpc('fisa_submit', { p_token: token }))
+  const retry = useMutation(() => supabase.rpc('fisa_retry', { p_token: token }))
   if (loading) return <Loading />
   if (!data) return <ErrorBox message={error ?? 'Link invalid sau expirat.'} onRetry={refetch} />
   const result = score ?? (data.submitted_at ? data : null)
   const done = data.items.filter(i => (updates[i.id] ?? i.state)?.done).length
   return <div className="mx-auto max-w-2xl space-y-5">
-    <PageHeader title={data.title} subtitle={data.child_name + (data.due_at ? ' · Termen ' + new Date(data.due_at).toLocaleString('ro-RO') : '')} />
-    {result ? <Card title="Fișă trimisă"><p className="text-3xl font-bold text-brand-700">{result.score} / {result.max_score} puncte</p></Card> : <>
+    <PageHeader title={data.title} subtitle={data.child_name + (data.attempt > 1 ? ' · Încercarea ' + data.attempt : '')
+      + (data.due_at ? ' · Termen ' + new Date(data.due_at).toLocaleString('ro-RO') : '')} />
+    {result ? <Card title="Fișă trimisă">
+      <p className="text-3xl font-bold text-brand-700">{result.score} / {result.max_score} puncte</p>
+      {data.can_retry && <div className="mt-4 space-y-2">
+        <p>Vrei să mai exersezi? Poți relua fișa cu alte numere.</p>
+        {retry.error && <ErrorBox message={retry.error} />}
+        <Button loading={retry.loading} onClick={async () => {
+          if ((await retry.mutate()).error) return
+          setScore(undefined)
+          setUpdates({})
+          await refetch()
+          window.scrollTo(0, 0)
+        }}>Reia fișa</Button>
+      </div>}
+    </Card> : <>
       {data.description && <Tex>{data.description}</Tex>}
       <p>{done} din {data.items.length} rezolvate · Ai două încercări. A doua valorează jumătate din punctaj.</p>
       <progress className="w-full accent-brand-600" value={done} max={data.items.length || 1} />
-      {data.items.map((item, i) => <Exercise key={item.id} item={item} number={i+1} token={token}
+      {data.items.map((item, i) => <Exercise key={item.id + ':' + data.attempt} item={item} number={i+1} token={token}
         state={updates[item.id] ?? item.state} update={state => setUpdates(prev => ({ ...prev, [item.id]: state }))} />)}
       {submit.error && <ErrorBox message={submit.error} />}
       <Button className="w-full" disabled={!done || done !== data.items.length} loading={submit.loading}
