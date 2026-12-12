@@ -37,7 +37,7 @@ export function useRoster() {
 }
 
 export function gradeLabel(grade: number) {
-  return grade ? 'Clasa ' + (grade === 1 ? 'I' : 'a ' + grades[grade] + '-a') : 'Clasa pregătitoare'
+  return 'Clasa ' + (grade === 1 ? 'I' : 'a ' + grades[grade] + '-a')
 }
 
 export function ageLabel(birth: string | null, today: string) {
