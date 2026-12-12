@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
-import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader, SubscriptionBadge } from '../../components/ui'
+import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, SubscriptionBadge } from '../../components/ui'
 import { useQuery, type QueryState } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
+import { useToast } from '../../lib/toast'
+import { downloadChildReport } from './export'
 import type { Attendance, Child, Feedback, Session, SubmissionView, SubscriptionView } from '../../lib/types'
 import { date, grades, linkStyle, remaining } from '../admin/admin'
+import { SheetLink } from './SheetLink'
 
 type Student = Pick<Child, 'id' | 'full_name' | 'grade'>
 type Mark = Pick<Attendance, 'session_id' | 'status'> & { sessions: Pick<Session, 'held_on' | 'topic'> | null }
@@ -17,8 +20,10 @@ export default function Students() {
     .select('id, full_name, grade').order('full_name').overrideTypes<Student[], { merge: false }>(), [])
   const student = data?.find(s => s.id === selected) ?? data?.[0]
   return <>
-    <PageHeader title="Copiii mei" actions={student &&
-      <Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
+    <PageHeader title="Copiii mei" actions={student && <div className="flex flex-wrap items-center gap-4">
+      <ExportButton student={student} />
+      <Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>
+    </div>} />
     {error ? <ErrorBox message={error} onRetry={refetch} /> : !data ? <Loading /> :
       !student ? <EmptyState title="Nu ai copii asociați contului" /> : <>
         {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
@@ -31,6 +36,25 @@ export default function Students() {
         <StudentDetails key={student.id} student={student} />
       </>}
   </>
+}
+
+function ExportButton({ student }: { student: Student }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  async function download() {
+    setBusy(true)
+    try {
+      await downloadChildReport(student)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Nu am putut genera fișierul Excel.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <Button variant="secondary" size="sm" loading={busy} onClick={download}
+    title={'Prezențe, scoruri la fișe și plăți pentru ' + student.full_name}>
+    Descarcă Excel
+  </Button>
 }
 
 function Rows<T>({ query, children }: { query: QueryState<T[]>; children: (row: T) => ReactNode }) {
@@ -83,7 +107,7 @@ function StudentDetails({ student }: { student: Student }) {
         <p className="my-1 text-sm">{s.due_at ? 'Termen: ' + new Date(s.due_at).toLocaleString('ro-RO') : 'Fără termen'}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="brand">{s.score != null ? 'Scor: ' + s.score + ' / ' + s.max_score : s.started_at ? 'În lucru' : 'Neîncepută'}</Badge>
-          {s.token && <Link className={linkStyle} to={'/fisa/' + encodeURIComponent(s.token)}>Deschide fișa</Link>}
+          {s.token && <SheetLink token={s.token} title={s.worksheet_title} childName={student.full_name} submitted={!!s.submitted_at} />}
         </div>
       </div>}</Rows>
     </Card>
