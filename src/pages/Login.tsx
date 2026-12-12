@@ -6,6 +6,7 @@ import { ROLE_HOME, ROLE_LABEL, useAuth } from '../lib/auth'
 import { supabaseConfigured } from '../lib/supabase'
 import type { Role } from '../lib/types'
 import NotLinked from './NotLinked'
+import './login.css'
 
 // Conturile din `npm run demo:users`, ca juriul să poată intra dintr-un click.
 // Scoateți lista (sau puneți VITE_HIDE_DEMO=1) când aplicația ajunge la utilizatori reali.
@@ -64,7 +65,7 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand-50 to-slate-50 px-4 py-10">
+    <div className="sigma-login relative isolate flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="mb-6 flex items-center gap-2 text-2xl font-bold text-brand-700">
         <span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white">Σ</span>
         Sigma

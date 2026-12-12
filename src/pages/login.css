@@ -1,0 +1,55 @@
+/* Atelier de geometrie — doar pe ecranul de autentificare. */
+@media screen and (forced-colors: none) {
+  .sigma-login {
+    background:
+      linear-gradient(90deg, #499fb011 1px, transparent 1px) center top / 32px 32px,
+      linear-gradient(#499fb011 1px, transparent 1px) center top / 32px 32px,
+      radial-gradient(ellipse at 9% 12%, #ddf8ef 0%, transparent 46%),
+      radial-gradient(ellipse at 91% 18%, #dce8ff 0%, transparent 55%),
+      linear-gradient(160deg, #f8fcff 21%, #f6f9ff 60%, #ecf5ff);
+  }
+
+  .sigma-login::before,
+  .sigma-login::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .sigma-login::before {
+    background:
+      url('../assets/atelier-geometrie/compas.svg') left top / clamp(14rem, 26%, 25rem) auto no-repeat,
+      url('../assets/atelier-geometrie/raportor.svg') right top / clamp(340px, 42%, 640px) auto no-repeat,
+      url('../assets/atelier-geometrie/notite.svg') center 20px / 870px 565px repeat;
+  }
+
+  .sigma-login::after {
+    background: url('../assets/atelier-geometrie/zbor.svg') center bottom / 100% auto no-repeat;
+  }
+
+  /* Lăsăm liber centrul pentru siglă și titlul conturilor demo. */
+  @media (min-width: 48rem) {
+    .sigma-login::before,
+    .sigma-login::after {
+      mask-image: linear-gradient(to right, black calc(50% - 13rem), transparent calc(50% - 6rem),
+        transparent calc(50% + 6rem), black calc(50% + 13rem));
+    }
+  }
+
+  @media (min-width: 48rem) and (min-aspect-ratio: 19/10) {
+    .sigma-login::after { background-size: 100% 52vh; }
+  }
+
+  @media (max-width: 47.999rem) {
+    /* Pe telefon, cuburile și avionul rămân vizibile sub ultimul rând de conturi. */
+    .sigma-login { padding-bottom: 33.333vw; }
+    .sigma-login::before {
+      position: absolute;
+      background-size: min(31vw, 8rem) auto, 13rem auto, 520px auto;
+      background-position: left top, right -2rem top, center 24px;
+    }
+    .sigma-login::after { position: absolute; }
+  }
+}
