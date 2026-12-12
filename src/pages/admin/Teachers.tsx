@@ -17,7 +17,8 @@ export default function Teachers() {
   const available = groups.data?.filter(g => !g.teacher_id) ?? []
   return (
     <>
-      <PageHeader title="Profesori" subtitle="Poți schimba profesorul unei grupe din pagina Grupe."
+      <PageHeader title="Profesori"
+        subtitle="„Fără cont”: profesorul nu s-a înregistrat încă cu emailul din profil (contul se leagă automat). Profesorul unei grupe se schimbă din pagina Grupe."
         actions={<Button onClick={() => setDialog('new')}>+ Profesor nou</Button>} />
       <Card padded={false}>
         {teachers.error ? <ErrorBox message={teachers.error} onRetry={teachers.refetch} /> :
@@ -30,7 +31,7 @@ export default function Teachers() {
               {p.phone}
             </> },
             { key: 'account', header: 'Cont', render: p => p.user_id
-              ? <Badge tone="green">Asociat</Badge> : <Badge>În așteptare</Badge> },
+              ? <Badge tone="green">Are cont</Badge> : <Badge tone="yellow">Fără cont</Badge> },
             { key: 'groups', header: 'Grupe atribuite', render: p => {
               const assigned = groups.data!.filter(g => g.teacher_id === p.id)
               return assigned.length ? assigned.map(g =>
@@ -42,7 +43,7 @@ export default function Teachers() {
           ]} />}
       </Card>
       {dialog === 'new' ? <ProfileEditor role="profesor" onClose={close}
-        onSaved={() => { close(); void teachers.refetch() }} /> : dialog &&
+        onSaved={() => { close(); void teachers.refetch(); void groups.refetch() }} /> : dialog &&
         <Editor title={'Atribuie grupă · ' + dialog.full_name} onClose={close} success="Grupă atribuită"
           onSaved={() => { close(); void groups.refetch() }}
           save={form => supabase.from('groups').update({ teacher_id: dialog.id })

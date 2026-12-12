@@ -43,11 +43,11 @@ export default function Groups() {
               }>
                 <p className="text-sm font-medium">{teacher?.full_name ?? 'Fără profesor'} · {group.grade == null ? 'Clase mixte' : 'Clasa ' + grades[group.grade]}</p>
                 <p className="mt-1 text-sm text-slate-500">{schedule(group)}</p>
-                <h3 className="mt-4 mb-2 border-t border-slate-100 pt-4 text-sm font-semibold">Copii ({members.length})</h3>
-                <Relations label="Alege un copil" relation={{ table: 'group_members', group_id: group.id }}
+                <h3 className="mt-4 mb-2 border-t border-slate-100 pt-4 text-sm font-semibold">Elevi ({members.length})</h3>
+                <Relations label="Alege un elev" relation={{ table: 'group_members', group_id: group.id }}
                   options={options} refresh={groups.refetch}
                   linked={members.map(c => ({ id: c.id, content:
-                    <Link className={linkStyle} to={'/admin/copii/' + c.id}>{c.full_name}{!c.active && ' (inactiv)'}</Link>,
+                    <Link className={linkStyle} to={'/admin/elevi/' + c.id}>{c.full_name}{!c.active && ' (inactiv)'}</Link>,
                   }))} />
               </Card>
             </div>

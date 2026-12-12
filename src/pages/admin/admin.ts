@@ -1,7 +1,10 @@
 import type { Group, SubscriptionView } from '../../lib/types'
 
 export const linkStyle = 'font-medium text-brand-700 hover:underline'
-export const grades = ['Pregătitoare', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']
+/** Numele clasei, după numărul ei (doar clasele I–VIII; indexul 0 nu e folosit). */
+export const grades = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
+/** Clasele care pot fi alese: I–VIII. */
+export const gradeOptions = grades.map((name, grade) => ({ grade, name })).slice(1)
 export const days = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
 
 export function schedule(group: Group) {
@@ -9,7 +12,7 @@ export function schedule(group: Group) {
   return [group.weekdays.map(day => days[day - 1]).join(', '), time].filter(Boolean).join(' · ') || 'Orar nestabilit'
 }
 
-/** Grupele ordonate după cât de aproape e clasa lor de clasa copilului; cele fără clasă la final. */
+/** Grupele ordonate după cât de aproape e clasa lor de clasa elevului; cele fără clasă la final. */
 export function byGrade<G extends Pick<Group, 'name' | 'grade'>>(groups: G[], grade: number) {
   const distance = (g: G) => g.grade == null ? Infinity : Math.abs(g.grade - grade)
   return groups.toSorted((a, b) => distance(a) - distance(b) || a.name.localeCompare(b.name, 'ro'))

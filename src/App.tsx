@@ -25,7 +25,7 @@ export default function App() {
 
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
-          {/* fără cont: copilul deschide link-ul primit de părinte */}
+          {/* fără cont: elevul deschide link-ul primit de părinte */}
           <Route path="/fisa/:token" element={<Placeholder title="Rezolvare fișă" phase={5} />} />
           <Route path="*" element={<Placeholder title="Pagina nu există" />} />
         </Route>
