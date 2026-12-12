@@ -11,8 +11,8 @@ Plan de dezvoltare pentru tema **„Aplicație de gestiune educațională”** (
 | 0 | [Setup](#faza-0--setup) | M | — | ✅ gata |
 | 1 | [Fundația: login și roluri](#faza-1--fundația-login-și-roluri) | S | 0 | ✅ gata |
 | 2 | [Modul Admin](#faza-2--modul-admin-obligatoriu) | L | 1 | ✅ gata |
-| 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ⬜ |
-| 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ⬜ |
+| 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ✅ gata (fără rezultatele fișelor, vin cu faza 5) |
+| 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ✅ gata |
 | 5 | [Fișe interactive](#faza-5--fișe-interactive) | L | 1 | ⬜ |
 | 6 | [Notificări și finisare](#faza-6--notificări-și-finisare) | M | 2–5 | ⬜ |
 | 7 | [Bonus](#faza-7--bonus-dacă-rămâne-timp) | — | 6 | ⬜ |
@@ -29,9 +29,13 @@ deci fiecare modul doar citește și scrie în tabele existente.
 | C | Faza 5 (Fișe), cea mai independentă și cea mai „wow” |
 | toți | Faza 6, împreună, la final |
 
+**Unde suntem (12 decembrie 2026).** Fazele 0–4 sunt pe `main` și live. Urmează **faza 5** (editorul de fișe
+și pagina de rezolvare `/fisa/:token`, azi încă un placeholder) și **faza 6** (outbox-ul WhatsApp din
+`/admin/notificari`, tot placeholder). Testele bazei de date au crescut la **118 verificări**, toate trec.
+
 **Regula de aur.** Securitatea e în baza de date (RLS), nu în frontend. Dacă o interogare întoarce „prea puțin”,
 nu ocoliți RLS-ul. Verificați cu ce rol sunteți logați și citiți politicile din `supabase/migrations/…_rls.sql`.
-După orice modificare de SQL: `npm run test:db`.
+După orice modificare de SQL: `npm run test:db` (118 verificări).
 
 ---
 
@@ -60,12 +64,16 @@ După orice modificare de SQL: `npm run test:db`.
 
 ### Sarcini
 - [x] `AuthProvider` (context React): sesiunea Supabase + profilul (`profiles` unde `user_id = auth.uid()`)
-- [x] Pagina `/login`: email **sau telefon** + parolă, mesaje de eroare în română. Telefonul trece prin
+- [x] Pagina de login e **pagina principală** (`/`; `/login` rămâne pentru link-urile vechi, PR #12). Cine e deja
+      logat ajunge direct în panoul lui
+- [x] Login cu email **sau telefon** + parolă, mesaje de eroare în română (PR #7). Telefonul trece prin
       `api/account.ts`, care întoarce sesiunea doar dacă parola e corectă
+- [x] Limită pe telefon: 5 încercări greșite în 15 minute per număr (`login_attempts` + `claim_login_attempt`,
+      verificare și rezervare atomice). Dacă limita nu poate rula, login-ul e refuzat
 - [x] Fără înregistrare liberă: conturile le creează adminul, cu parolă, deja confirmate (`api/account.ts`).
       Un cont vechi fără profil primește ecranul „Contul tău nu e asociat” (cu „Verifică din nou”)
 - [x] Redirect după login, în funcție de rol: `admin → /admin`, `profesor → /profesor`, `parinte → /parinte`
-- [x] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la `/login` și apoi înapoi
+- [x] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la login (`/`) și apoi înapoi
 - [x] Layout per rol: meniu lateral pe desktop, tab-uri pe mobil, numele utilizatorului, buton „Ieșire”
 - [x] Componente comune: `Button`, `Card`, `StatCard`, `PageHeader`, `Table`, `Modal`, `Badge`, `SubscriptionBadge`,
       `EmptyState`, `Loading`/`Spinner`, `ErrorBox`, `Input`/`Select`/`Textarea`, toast-uri
@@ -122,7 +130,7 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 
 ## Faza 2 — Modul Admin (obligatoriu)
 
-✅ **Gata**
+✅ **Gata** (PR #4, completat în PR #5, #6, #7, #11)
 
 **Obiectiv:** adminul gestionează tot și vede dintr-o privire ce trebuie rezolvat.
 
@@ -133,13 +141,17 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 - [x] Buton **„Trimite reminder de plată”**: inserează în `notifications` (`kind = 'reminder_plata'`)
 
 **Elevi și părinți** (`/admin/elevi`)
-- [x] Listă cu căutare și filtru pe clasă; adăugare/editare elev (nume, clasă, activ)
-- [x] Adăugare părinte (nume, email, telefon WhatsApp) în `profiles` cu `role = 'parinte'`
+- [x] Listă cu căutare și filtru pe clasă; adăugare/editare elev (nume, clasă, activ, data nașterii)
+- [x] Clase: elevii sunt în clasa **0 (pregătitoare) … VIII**; grupele doar **0 … VI** sau „Clase mixte” (PR #11).
+      Grupele vechi de VII–VIII au devenit „Clase mixte”
+- [x] Adăugare părinte (nume, email, telefon WhatsApp) în `profiles` cu `role = 'parinte'`. Telefonul e în format
+      internațional **E.164** (`+40722123456`, merg și numere din străinătate) și unic per profil (PR #7)
 - [x] Legare părinte ↔ elev (`child_parents`); un părinte poate avea mai mulți elevi
 - [x] Pagina elevului: grupe, abonamente, istoricul prezențelor, feedback
 
 **Profesori** (`/admin/profesori`)
-- [x] Adăugare profesor (`profiles`, `role = 'profesor'`) și grupele atribuite
+- [x] Adăugare profesor (`profiles`, `role = 'profesor'`) și grupele atribuite direct la creare (PR #6).
+      Profesorii fără cont au statusul „Fără cont”, explicat în listă
 
 **Grupe** (`/admin/grupe`)
 - [x] Creare/editare: nume („Clasa a V-a – grupa 1”), clasă, profesor, zile (`weekdays`), oră început/sfârșit
@@ -147,6 +159,11 @@ if (error) return <ErrorBox message={error} onRetry={refetch} />
 
 **Abonamente** (`/admin/abonamente`)
 - [x] Creare: tip `sedinte` (N ședințe) sau `perioada` (de la/până la), preț, dată de început, grupă (opțional)
+- [x] **Pachete predefinite** (dropdown, PR #11), din `src/pages/admin/plans.ts`: BASIC / STANDARD / PLUS / PREMIUM,
+      primare (I–IV) sau gimnaziale (V–VIII), grup (1h 30) sau individual (1h). Pachetul completează ședințele,
+      prețul și valabilitatea; pachetele potrivite clasei elevului apar primele, iar adminul poate ajusta valorile
+- [x] Grupa e sugerată după clasa elevului; dacă abonamentul nu se salvează, înscrierea în grupă creată
+      de aceeași salvare se anulează (PR #5)
 - [x] Marcare achitat/neachitat (`paid`, `paid_at`)
 - [x] Afișare consum: `sessions_used / sessions_total` + badge de stare. **Nu se editează manual**, îl calculează trigger-ul
 
@@ -171,43 +188,64 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 ## Faza 3 — Modul Profesor
 
+✅ **Gata** (PR #10). Rămân doar rezultatele fișelor, care depind de faza 5.
+
 **Obiectiv:** prezența unei grupe se face în mai puțin de 30 de secunde, de pe telefon.
 
 ### Sarcini
-- [ ] `/profesor`: grupele mele (doar ale mele, garantat de RLS), cu următoarea ședință
-- [ ] **Prezență rapidă** (`/profesor/grupe/:id/prezenta`):
-  - ședința de azi se creează sau se refolosește: `sessions.upsert({ group_id, held_on }, { onConflict: 'group_id,held_on' })`
-  - câte un rând per elev, cu toggle mare prezent/absent, plus „Toți prezenți”
-  - salvare: `attendance.upsert({ session_id, child_id, status })` (consumul se face singur)
-  - lângă fiecare elev: ședințele rămase (badge roșu la ≤ 2)
-- [ ] Istoricul ședințelor grupei, cu tema și prezențele
-- [ ] **Feedback** scurt per elev (`feedback.insert({ child_id, group_id, body })`), din ecranul de prezență sau din pagina elevului
+- [x] `/profesor` — **Grupele mele** (doar ale mele, garantat de RLS): numărul de elevi activi și **următoarea
+      ședință** calculată din orar (ora României), ordonate după cea mai apropiată ședință. Grupele inactive nu au buton de prezență
+- [x] **Prezență rapidă** (`/profesor/grupe/:id/prezenta`):
+  - câte un rând per elev, cu butoane mari Prezent / Absent, plus „Toți prezenți” și tema ședinței (opțional)
+  - salvare printr-un singur apel `rpc('save_attendance', { p_group, p_day, p_topic, p_marks })`: o tranzacție
+    cu drepturile profesorului și RLS. Creează sau refolosește ședința zilei; corectura sau retrimiterea
+    aceleiași liste **nu consumă de două ori** (de aceea nu folosim `attendance.upsert`)
+  - lângă fiecare elev: ședințele rămase din `rpc('teacher_balances', { p_group })` (badge roșu la ≤ 2,
+    „Pe perioadă”, „Fără abonament activ”). Profesorul vede doar soldul, nu prețuri, plăți sau notițe
+  - după salvare: rezumat (prezenți, absenți, cine a lipsit), „Modifică prezența” și întoarcere automată
+    la „Grupele mele” în 10 secunde
+- [x] **Istoricul ședințelor** grupei (`/profesor/grupe/:id`), cu tema și prezențele fiecărei ședințe
+- [x] **Feedback** per elev, din ecranul de prezență (legat de grupă) sau din **Copiii mei** (feedback individual).
+      Feedbackul de azi se poate edita; dacă notificarea către părinte e încă în așteptare, se corectează
+      mesajul ei, fără a trimite unul nou (`notifications.feedback_id`)
+- [x] **Copiii mei** (`/profesor/copii`): elevii activi din grupele mele, cu căutare, filtru pe grupă, clasă și vârstă
+- [x] **Evenimente** (`/profesor/evenimente`), peste plan: profesorul vede evenimentele la care sunt invitate
+      grupele lui și **organizează activități proprii** (atelier, concurs, serbare, altă activitate) cu
+      invitații individuale (`event_children`). Crearea și invitarea sunt atomice (`rpc('teacher_event', …)`),
+      iar doar autorul poate completa lista. Vede confirmările părinților pe fiecare invitat
 - [ ] Rezultatele fișelor pe grupă și pe elev (`v_submissions`), după faza 5
+- [ ] `/profesor/notificari`: azi doar o stare goală
 
 ### Gata când
-- Al doilea punct din demo merge: o prezență, o absență, un feedback, iar consumul se vede actualizat
-- Prof. Marin nu vede grupele lui Ionescu (test manual în demo)
+- [x] Al doilea punct din demo merge: o prezență, o absență, un feedback, iar consumul se vede actualizat
+- [x] Prof. Marin nu vede grupele lui Ionescu (verificat și în `npm run test:db`)
 
 ---
 
 ## Faza 4 — Modul Părinte
 
+✅ **Gata** (PR #8, #9, #10)
+
 **Obiectiv:** părintele vede tot ce ține de elevul lui, fără să sune pe nimeni.
 
 ### Sarcini
-- [ ] `/parinte`: câte un card per elev (dacă are mai mulți, selector sus)
-- [ ] **Abonament:** ședințe rămase sau zile rămase, stare, achitat/neachitat (`v_subscriptions`)
-- [ ] **Prezențe:** calendar sau listă cu prezent/absent
-- [ ] **Feedback** de la profesori, cel mai nou primul
-- [ ] **Fișe:** primite, termen, scor (`v_submissions`) + link „Deschide fișa” (`/fisa/<token>` din `submissions`)
-- [ ] **Evenimente** (`/parinte/evenimente/:id`): detalii + butoanele **„Particip”** / **„Nu particip”**
-      (`event_rsvps.upsert({ event_id, child_id, response })`). Acesta e link-ul din notificarea WhatsApp
-- [ ] Notificările mele (`notifications` filtrat automat pe destinatar)
+- [x] `/parinte` — **Copiii mei**: câte o pagină per elev, cu selector sus dacă are mai mulți
+- [x] **Abonament:** ședințe rămase sau zile rămase, perioada, stare, achitat/neachitat (`v_subscriptions`)
+- [x] **Prezențe:** listă cu data, tema și prezent/absent, cea mai nouă prima
+- [x] **Feedback** de la profesori, cel mai nou primul, cu numele profesorului
+- [x] **Fișe:** primite, termen, scor sau stare (`v_submissions`) + link „Deschide fișa” (`/fisa/<token>` din `submissions`).
+      Rezolvarea propriu-zisă vine cu faza 5
+- [x] **Evenimente** (`/parinte/evenimente`, `/parinte/evenimente/:id`): detalii + **„Particip”** / **„Nu particip”**
+      pentru fiecare elev invitat (`event_rsvps.upsert({ event_id, child_id, response })`). Merge și pentru
+      evenimentele adminului (invitație pe grupă), și pentru cele create de profesor (invitație individuală).
+      Acesta e link-ul din notificarea WhatsApp
+- [x] **Notificările mele** (`/parinte/notificari`, filtrat automat pe destinatar), cu link „Vezi detalii” /
+      „Deschide fișa” doar spre paginile aplicației
 
 ### Gata când
-- Al patrulea punct din demo merge: părintele vede abonamentul și feedback-ul, confirmă la eveniment,
-  iar adminul vede confirmarea
-- Popescu nu poate vedea datele Sofiei (test manual în demo)
+- [x] Al patrulea punct din demo merge: părintele vede abonamentul și feedback-ul, confirmă la eveniment,
+      iar adminul (și profesorul organizator) vede confirmarea
+- [x] Popescu nu poate vedea datele Sofiei (verificat și în `npm run test:db`)
 
 ---
 
@@ -238,7 +276,7 @@ lista de notificări în așteptare. Trimiterea pe WhatsApp ține de faza 6.
 
 **Rezultate**
 - [ ] Profesor: tabel pe grupă (elev × scor, cine n-a trimis), din `v_submissions`
-- [ ] Părinte: scorul elevului în pagina lui (faza 4)
+- [x] Părinte: scorul elevului în pagina lui (gata din faza 4, se umple când elevii trimit fișe)
 
 ### Gata când
 Al treilea punct din demo merge: profesorul atribuie o fișă, elevul o rezolvă și primește feedback și scor,
@@ -281,7 +319,7 @@ eveniment nou, fișă nouă, rezultat fișă.
 | 6 | Admin | Vede confirmarea → outbox: reminder „mai ai 1 ședință” → trimite pe WhatsApp (live, pe telefonul juriului) | notificări |
 | 7 | Toți | Prof. Marin încearcă grupa lui Ionescu → nimic. Popescu încearcă datele Sofiei → nimic | acces pe roluri |
 
-Încheiere: *„Securitatea nu e în butoane, e în baza de date: ~60 de teste automate o verifică.”*
+Încheiere: *„Securitatea nu e în butoane, e în baza de date: peste 100 de teste automate o verifică.”*
 
 ---
 
@@ -307,3 +345,9 @@ eveniment nou, fișă nouă, rezultat fișă.
 | Notificările trec printr-un **outbox** | demo „simulare explicită” cu link `wa.me` acum, API real mai târziu, fără schimbări în baza de date |
 | Adminul creează contul cu parolă, prin `api/account.ts` | fără emailuri de confirmare; nimeni nu își alege singur rolul; cheia secretă stă doar pe server |
 | Cheile de răspuns rămân în baza de date | elevul nu poate „trișa” din DevTools |
+| Prezența se salvează prin `save_attendance` (o tranzacție) | corectura sau dublul click nu consumă de două ori; două salvări simultane pe aceeași grupă și zi se serializează |
+| Profesorul vede soldul prin `teacher_balances`, nu `subscriptions` | știe câte ședințe mai are elevul, fără acces la prețuri, plăți sau notițe |
+| Limita de login cu telefon stă în baza de date | `api/account.ts` loghează de pe server, deci Supabase vede IP-ul serverului; limita pe număr e singura corectă |
+| Telefon E.164, unic per profil | e formatul cerut de `wa.me`; un număr duce la exact o persoană la login, iar notificările nu se dublează |
+| Clase 0–VIII, grupe doar 0–VI | oferta actuală a școlii; VII–VIII rămân pentru elevi, fără grupe deocamdată |
+| Profesorul invită elevi individual (`event_children`) prin `teacher_event` | invitația rămâne valabilă dacă elevul schimbă grupa; profesorii nu primesc drept general de scriere în `events` |
