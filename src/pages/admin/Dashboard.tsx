@@ -89,7 +89,10 @@ function Reminder({ subscription: s }: { subscription: Alert }) {
       kind: 'reminder_plata', recipient_id: p.id, phone: p.phone, child_id: s.child_id, message, link: '/parinte',
     })))
   })
-  if (queued) return <Badge tone="green">Reminder în așteptare</Badge>
+  if (queued) return <div className="flex flex-wrap items-center gap-2">
+    <Badge tone="green">Reminder în așteptare</Badge>
+    <Link className={linkStyle} to="/admin/notificari">Trimite-l pe WhatsApp →</Link>
+  </div>
   return (
     <Button size="sm" variant="secondary" loading={send.loading} onClick={async () => {
       const { error } = await send.mutate()

@@ -14,7 +14,7 @@ Plan de dezvoltare pentru tema **„Aplicație de gestiune educațională”** (
 | 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ✅ gata (fără rezultatele fișelor, vin cu faza 5) |
 | 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ✅ gata |
 | 5 | [Fișe interactive](#faza-5--fișe-interactive) | L | 1 | ⬜ |
-| 6 | [Notificări și finisare](#faza-6--notificări-și-finisare) | M | 2–5 | ⬜ |
+| 6 | [Notificări și finisare](#faza-6--notificări-și-finisare) | M | 2–5 | 🟡 notificările wa.me gata, finisarea nu |
 | 7 | [Bonus](#faza-7--bonus-dacă-rămâne-timp) | — | 6 | ⬜ |
 
 **Efort:** S = câteva ore pentru o persoană · M = o jumătate de zi · L = o zi sau mai mult.
@@ -293,12 +293,18 @@ iar profesorul și părintele văd rezultatele, fiecare în limitele rolului.
 ### Notificări WhatsApp
 Triggerele scriu **deja** în `notifications`: abonament aproape expirat sau expirat, absență, feedback,
 eveniment nou, fișă nouă, rezultat fișă.
-- [ ] `/admin/notificari`: outbox cu filtre (în așteptare / trimise), destinatar, elev, mesaj
-- [ ] Buton **„Trimite pe WhatsApp”**: deschide `waLink(phone, message, link)` (`src/lib/whatsapp.ts`)
-      și marchează notificarea `trimis`
-- [ ] „Trimite toate” pentru notificările în așteptare (deschide pe rând)
-- [ ] Opțional: WhatsApp Cloud API (număr de test Meta) într-o funcție serverless care golește outbox-ul
-- [ ] Opțional: reminder zilnic pentru abonamentele pe perioadă care expiră (pg_cron sau Vercel Cron)
+**Deocamdată doar prin `wa.me`, trimise manual de admin.** Aplicația nu trimite nimic singură: adminul
+deschide WhatsApp cu mesajul deja scris și apasă „Trimite” acolo.
+- [x] `/admin/notificari`: outbox cu filtre (de trimis / trimise / toate), tip, căutare după părinte, elev,
+      telefon sau text. Fiecare mesaj e afișat exact cum pleacă (text + link absolut)
+- [x] Buton **„Trimite pe WhatsApp”**: link `wa.me` din `waLink(phone, message, link)` (`src/lib/whatsapp.ts`),
+      care marchează notificarea `trimis`. Telefonul e cel actual din profilul părintelui. Pentru că `wa.me` nu
+      confirmă trimiterea, orice mesaj trimis se poate muta înapoi la „De trimis”; există și „Marchează trimisă”
+- [x] **„Trimite pe rând”** pentru toate cele în așteptare: un dialog „Mesajul 3 din 17” cu un buton per mesaj
+      (browserul permite o singură fereastră nouă per click), plus „Sari peste” și „Oprește”
+- [x] Din panou, după „Trimite reminder de plată”, link direct spre outbox
+- [ ] Mai târziu, nu acum: WhatsApp Cloud API (număr de test Meta) într-o funcție serverless care golește outbox-ul
+- [ ] Mai târziu, nu acum: reminder zilnic pentru abonamentele pe perioadă care expiră (pg_cron sau Vercel Cron)
 
 ### Finisare
 - [ ] Puneți telefoanele voastre reale la părinții demo, ca mesajele să ajungă live
