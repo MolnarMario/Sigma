@@ -136,10 +136,10 @@ export interface Column<T> {
 }
 
 /**
- * <Table rows={copii} rowKey={(c) => c.id} columns={[
+ * <Table rows={elevi} rowKey={(c) => c.id} columns={[
  *   { key: 'nume', header: 'Nume', render: (c) => c.full_name },
  *   { key: 'clasa', header: 'Clasa', render: (c) => c.grade, className: 'text-right' },
- * ]} empty={<EmptyState title="Niciun copil" />} />
+ * ]} empty={<EmptyState title="Niciun elev" />} />
  */
 export function Table<T>({
   columns,

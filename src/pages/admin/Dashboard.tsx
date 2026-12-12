@@ -22,7 +22,7 @@ export default function Dashboard() {
       } />
       {dashboard.error ? <ErrorBox message={dashboard.error} onRetry={dashboard.refetch} /> : !stats ? <Loading /> :
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard label="Copii activi" value={stats.active_children} tone="success" />
+          <StatCard label="Elevi activi" value={stats.active_children} tone="success" />
           <StatCard label="Expiră curând" value={stats.expiring_soon} tone="warning" hint="Cel mult 2 ședințe sau 7 zile" />
           <StatCard label="Expirate" value={stats.expired} tone="danger" />
           <StatCard label="Neachitate" value={stats.unpaid} hint={<strong>{money(stats.unpaid_amount)} de încasat</strong>} />
@@ -48,7 +48,7 @@ function AlertList({ rows, unpaid }: { rows: Alert[]; unpaid?: boolean }) {
           <li key={s.id} className="space-y-2 px-5 py-4 text-sm">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Link className={linkStyle + ' text-base'} to={'/admin/copii/' + s.child_id}>{s.children.full_name}</Link>
+                <Link className={linkStyle + ' text-base'} to={'/admin/elevi/' + s.child_id}>{s.children.full_name}</Link>
                 <p className="text-xs text-slate-500">{s.groups?.name ?? 'Orice grupă'} · din {date(s.start_date)}</p>
               </div>
               <strong className="shrink-0">{money(s.price)}</strong>
@@ -82,7 +82,7 @@ function Reminder({ subscription: s }: { subscription: Alert }) {
     if (error) return { data: null, error }
     if (data.paid || data.price !== s.price) throw new Error('Plata s-a modificat. Reîncarcă panoul.')
     const parents = data.children.child_parents
-    if (!parents.length) throw new Error('Asociază mai întâi un părinte în fișa copilului.')
+    if (!parents.length) throw new Error('Asociază mai întâi un părinte în fișa elevului.')
     const message = 'Bună ziua! Vă reamintim că abonamentul pentru ' + data.children.full_name +
       ' din ' + date(s.start_date) + ' (' + money(s.price) + ') este neachitat. Vă mulțumim! — Sigma'
     return supabase.from('notifications').insert(parents.map(({ profiles: p }) => ({

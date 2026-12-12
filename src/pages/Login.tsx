@@ -106,7 +106,7 @@ export default function Login() {
 
         {mode === 'signup' && (
           <p className="mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
-            Folosește emailul pe care l-ai dat la înscriere. Contul se leagă automat de copilul tău
+            Folosește emailul pe care l-ai dat la înscriere. Contul se leagă automat de elevul tău
             (sau de grupele tale, dacă ești profesor).
           </p>
         )}

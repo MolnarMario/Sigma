@@ -75,7 +75,7 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
   const groups = useGroupOptions(!child)
   const sorted = grade === '' ? groups.data ?? [] : byGrade(groups.data ?? [], Number(grade))
   return (
-    <Editor {...props} title={child ? 'Editează copilul' : 'Copil nou'} success="Copil salvat" save={async form => {
+    <Editor {...props} title={child ? 'Editează elevul' : 'Elev nou'} success="Elev salvat" save={async form => {
       const row = { full_name: value(form, 'name'), grade: Number(form.get('grade')), active: form.has('active') }
       const table = supabase.from('children')
       if (child) return table.update(row).eq('id', child.id).select('id').single()
@@ -84,7 +84,7 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
       if (created.error || !created.data || !group) return created
       const { error } = await supabase.from('group_members').insert({ child_id: created.data.id, group_id: group })
       if (!error) return created
-      // fără înscriere în grupă nu păstrăm nici copilul, ca o nouă încercare să nu creeze un duplicat
+      // fără înscriere în grupă nu păstrăm nici elevul, ca o nouă încercare să nu creeze un duplicat
       await supabase.from('children').delete().eq('id', created.data.id)
       return { data: null, error }
     }}>
@@ -92,12 +92,12 @@ export function ChildEditor({ child, ...props }: EditorProps & { child?: Child }
       <GradeSelect grade={child?.grade} onChange={setGrade} />
       {!child && (groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
         <Select name="group" label="Grupă (opțional)" disabled={!groups.data}
-          hint="Grupele cu clasa cea mai apropiată apar primele. Poți adăuga și alte grupe din fișa copilului.">
+          hint="Grupele cu clasa cea mai apropiată apar primele. Poți adăuga și alte grupe din fișa elevului.">
           <option value="">{groups.data ? 'Fără grupă deocamdată' : 'Se încarcă grupele…'}</option>
           {sorted.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
         </Select>)}
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="active" defaultChecked={child?.active ?? true} /> Copil activ
+        <input type="checkbox" name="active" defaultChecked={child?.active ?? true} /> Elev activ
       </label>
     </Editor>
   )

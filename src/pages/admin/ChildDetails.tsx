@@ -41,9 +41,9 @@ function ChildRecord({ id }: { id: string }) {
 
   return (
     <>
-      <Link to="/admin/copii" className={linkStyle + ' mb-3 inline-block text-sm'}>← Copii și părinți</Link>
+      <Link to="/admin/elevi" className={linkStyle + ' mb-3 inline-block text-sm'}>← Elevi și părinți</Link>
       <PageHeader title={child.full_name} subtitle={<>Clasa {grades[child.grade]} · {child.active ? 'Activ' : 'Inactiv'}</>}
-        actions={<Button variant="secondary" onClick={() => setDialog('child')}>Editează copilul</Button>} />
+        actions={<Button variant="secondary" onClick={() => setDialog('child')}>Editează elevul</Button>} />
       <div className="grid grid-cols-1 gap-5">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Card title="Părinți" actions={<Button size="sm" onClick={() => setDialog('parent')}>+ Părinte nou</Button>}>
