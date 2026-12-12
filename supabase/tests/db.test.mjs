@@ -232,9 +232,12 @@ await as('prof.marin@sigma.demo', async () => {
 });
 
 // ── încercările de login (doar serverul le vede) ──
-await q(`insert into login_attempts (phone) values ('+40700000002')`);
+const claims = [];
+for (let i = 0; i < 6; i++) claims.push((await q(`select claim_login_attempt('+40700000002') as ok`))[0].ok);
+check('limita de login: 5 încercări permise, a 6-a refuzată', claims.join() === 'true,true,true,true,true,false', claims.join());
 await as(null, async () => {
   check('anon NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));
+  check('anon NU poate rezerva încercări', await fails(() => q(`select claim_login_attempt('+40700000002')`)));
 });
 await as('admin@sigma.demo', async () => {
   check('nici adminul din browser NU vede încercările de login', await fails(() => q(`select * from login_attempts`)));

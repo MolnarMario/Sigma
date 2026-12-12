@@ -13,8 +13,7 @@ type Body = Record<string, unknown>
 type Clients = { admin: ReturnType<typeof createClient>; anon: () => ReturnType<typeof createClient> }
 
 const MIN_PASSWORD = 8 // la fel ca în src/lib/accounts.ts
-const MAX_FAILURES = 5 // încercări greșite pe număr de telefon…
-const WINDOW_MINUTES = 15 // …în acest interval (vezi migrația login_attempts)
+const WINDOW_MINUTES = 15 // limita: 5 încercări pe număr în 15 minute (în SQL: claim_login_attempt)
 const json = (status: number, body: unknown) => Response.json(body, { status })
 
 function clients(): Clients | null {
@@ -64,11 +63,10 @@ async function login(c: Clients, body: Body) {
   const phone = '+' + digits
 
   // Supabase Auth vede doar IP-ul serverului, deci limităm noi încercările, pe număr de telefon.
-  const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString()
-  const attempts = await c.admin.from('login_attempts').select('*', { count: 'exact', head: true })
-    .eq('phone', phone).gte('at', since)
-  if (attempts.error) console.error('[api/account] login_attempts:', attempts.error.message) // migrația lipsește?
-  else if ((attempts.count ?? 0) >= MAX_FAILURES)
+  // Încercarea se rezervă atomic înainte de verificarea parolei și se șterge doar la succes.
+  const claim = await c.admin.rpc('claim_login_attempt', { p_phone: phone } as never)
+  if (claim.error) console.error('[api/account] claim_login_attempt:', claim.error.message) // migrația lipsește?
+  else if (claim.data === false)
     return json(429, { error: `Prea multe încercări greșite. Încearcă din nou peste ${WINDOW_MINUTES} minute sau intră cu emailul.` })
 
   // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm conturile cu acest număr.
@@ -87,9 +85,7 @@ async function login(c: Clients, body: Body) {
     }
     if (failed && !/invalid login credentials/i.test(failed.message)) return json(400, { error: ro(failed.message) })
   }
-  // fiecare greșeală contează, inclusiv pentru numere fără cont (altfel s-ar afla care numere au cont)
-  await c.admin.from('login_attempts').insert({ phone } as never)
-  await c.admin.from('login_attempts').delete().eq('phone', phone).lt('at', since)
+  // încercarea rezervată rămâne, inclusiv pentru numere fără cont (altfel s-ar afla care numere au cont)
   return json(401, { error: 'Telefon sau parolă greșită.' })
 }
 
