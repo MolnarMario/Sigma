@@ -9,6 +9,7 @@ create table public.login_attempts (
   at     timestamptz not null default now()
 );
 create index on public.login_attempts (phone, at);
+create index on public.login_attempts (at);
 
 alter table public.login_attempts enable row level security;
 -- fără politici: nimeni din browser (anon / authenticated) nu îl vede
@@ -21,7 +22,8 @@ create function public.claim_login_attempt(p_phone text) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin
   perform pg_advisory_xact_lock(hashtext('login_attempts:' || p_phone));
-  delete from public.login_attempts where phone = p_phone and at < now() - interval '15 minutes';
+  -- curățăm expiratele pentru toate numerele, ca tabelul să nu crească la nesfârșit
+  delete from public.login_attempts where at < now() - interval '15 minutes';
   if (select count(*) from public.login_attempts where phone = p_phone) >= 5 then
     return false;
   end if;
