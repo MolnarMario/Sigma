@@ -77,7 +77,7 @@ function GroupEditor({ group, teachers, ...props }: EditorProps & { group?: Grou
     }}>
       <Input name="name" label="Numele grupei" defaultValue={group?.name} required pattern=".*\S.*"
         placeholder="Clasa a V-a – grupa 1" />
-      <GradeSelect grade={group?.grade} empty="Clase mixte" />
+      <GradeSelect grade={group?.grade} empty="Clase mixte" forGroup />
       <Select label="Profesor" name="teacher" defaultValue={group?.teacher_id ?? ''}>
         <option value="">Fără profesor</option>
         {teachers.map(p => <option key={p.id} value={p.id}>{p.full_name}</option>)}
