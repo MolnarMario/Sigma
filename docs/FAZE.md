@@ -9,7 +9,7 @@ Plan de dezvoltare pentru tema **„Aplicație de gestiune educațională”** (
 | # | Fază | Efort | Depinde de | Stare |
 |---|---|---|---|---|
 | 0 | [Setup](#faza-0--setup) | M | — | ✅ gata |
-| 1 | [Fundația: login și roluri](#faza-1--fundația-login-și-roluri) | S | 0 | ⬜ |
+| 1 | [Fundația: login și roluri](#faza-1--fundația-login-și-roluri) | S | 0 | ✅ gata |
 | 2 | [Modul Admin](#faza-2--modul-admin-obligatoriu) | L | 1 | ⬜ |
 | 3 | [Modul Profesor](#faza-3--modul-profesor) | M | 1 | ⬜ |
 | 4 | [Modul Părinte](#faza-4--modul-părinte) | M | 1 | ⬜ |
@@ -54,23 +54,68 @@ După orice modificare de SQL: `npm run test:db`.
 
 ## Faza 1 — Fundația: login și roluri
 
+✅ **Gata** (PR #3)
+
 **Obiectiv:** fiecare utilizator se loghează și ajunge automat în „camera” lui.
 
 ### Sarcini
-- [ ] `AuthProvider` (context React): sesiunea Supabase + profilul (`profiles` unde `user_id = auth.uid()`)
-- [ ] Pagina `/login`: email + parolă (`supabase.auth.signInWithPassword`), mesaje de eroare în română
-- [ ] Opțional: „Creează cont” pentru părinți (`signUp`). Merge doar cu emailul introdus de admin;
-      alt email primește ecranul „Contul tău nu e asociat, contactează administratorul”
-- [ ] Redirect după login, în funcție de rol: `admin → /admin`, `profesor → /profesor`, `parinte → /parinte`
-- [ ] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la `/login`
-- [ ] Layout per rol: meniu lateral sau tab-uri pe mobil, numele utilizatorului, buton „Ieșire”
-- [ ] Componente comune: `Button`, `Card`, `Table`, `Modal`, `Badge` (stare abonament), `EmptyState`, `Spinner`, toast-uri
-- [ ] Helper `useQuery`/`useMutation` simplu peste Supabase, cu încărcare și erori (sau TanStack Query)
+- [x] `AuthProvider` (context React): sesiunea Supabase + profilul (`profiles` unde `user_id = auth.uid()`)
+- [x] Pagina `/login`: email + parolă (`supabase.auth.signInWithPassword`), mesaje de eroare în română
+- [x] „Creează cont” (`signUp`). Merge doar cu emailul introdus de admin;
+      alt email primește ecranul „Contul tău nu e asociat, contactează administratorul” (cu „Verifică din nou”)
+- [x] Redirect după login, în funcție de rol: `admin → /admin`, `profesor → /profesor`, `parinte → /parinte`
+- [x] `<RequireRole role="…">` pentru rute protejate; fără sesiune se ajunge la `/login` și apoi înapoi
+- [x] Layout per rol: meniu lateral pe desktop, tab-uri pe mobil, numele utilizatorului, buton „Ieșire”
+- [x] Componente comune: `Button`, `Card`, `StatCard`, `PageHeader`, `Table`, `Modal`, `Badge`, `SubscriptionBadge`,
+      `EmptyState`, `Loading`/`Spinner`, `ErrorBox`, `Input`/`Select`/`Textarea`, toast-uri
+- [x] `useQuery`/`useMutation` peste Supabase, cu încărcare și erori traduse
+- [x] Bonus: conturile demo intră dintr-un click pe pagina de login (ascunse cu `VITE_HIDE_DEMO=1`)
 
 ### Gata când
-- Toate cele 7 conturi demo se loghează și ajung pe panoul corect
-- Un părinte care scrie manual `/admin` e redirecționat
-- Refresh-ul paginii păstrează sesiunea
+- [x] Toate cele 7 conturi demo se loghează și ajung pe panoul corect
+- [x] Un părinte care scrie manual `/admin` e redirecționat
+- [x] Refresh-ul paginii păstrează sesiunea
+
+### Cum construiți pe ea (fazele 2–5)
+
+**Unde adăugați pagini.** Fiecare zonă are un singur fișier cu meniul și subrutele, ca să nu vă călcați pe picioare:
+`src/pages/admin/AdminArea.tsx`, `src/pages/profesor/ProfesorArea.tsx`, `src/pages/parinte/ParinteArea.tsx`.
+Înlocuiți `<Placeholder …/>` cu pagina voastră (un fișier nou în același folder). `App.tsx` nu trebuie atins.
+
+**Cine e logat.**
+```tsx
+import { useAuth } from '../../lib/auth'
+const { profile } = useAuth() // profile.id = id-ul din `profiles`, profile.role, profile.full_name
+```
+
+**Citire și scriere.**
+```tsx
+import { useMutation, useQuery } from '../../lib/query'
+import { useToast } from '../../lib/toast'
+
+const { data, loading, error, refetch } = useQuery(
+  () => supabase.from('v_subscriptions').select('*').order('days_left'), [])
+
+const toast = useToast()
+const save = useMutation((c: Partial<Child>) => supabase.from('children').insert(c))
+const { error } = await save.mutate({ full_name, grade })
+if (error) toast.error(error); else { toast.success('Copil adăugat'); refetch() }
+```
+
+**Componente** (toate în `src/components/ui.tsx`):
+```tsx
+if (loading) return <Loading />
+if (error) return <ErrorBox message={error} onRetry={refetch} />
+<PageHeader title="Copii" actions={<Button onClick={…}>Adaugă</Button>} />
+<Card title="Expiră curând" padded={false}>
+  <Table rows={data} rowKey={(r) => r.id} empty={<EmptyState title="Nimic de rezolvat" />}
+    columns={[{ key: 'n', header: 'Copil', render: (r) => r.child_name },
+              { key: 's', header: 'Stare', render: (r) => <SubscriptionBadge status={r.status} paid={r.paid} /> }]} />
+</Card>
+<Modal open={open} onClose={() => setOpen(false)} title="Copil nou" footer={<Button type="submit" form="f">Salvează</Button>}>
+  <form id="f" onSubmit={…}><Input label="Nume" required … /></form>
+</Modal>
+```
 
 ---
 
