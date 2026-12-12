@@ -3,7 +3,7 @@ import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader } from '
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Child, Notification, RsvpResponse, SigmaEvent } from '../../lib/types'
-import { linkStyle } from '../admin/admin'
+import { eventKinds, linkStyle } from '../admin/admin'
 
 type Guest = Pick<Child, 'id' | 'full_name'>
 type Invitation = SigmaEvent & {
@@ -47,7 +47,7 @@ function InvitationList({ id }: { id?: string }) {
               if (children) guests.set(children.id, children)
             }
           }
-          return <Card key={event.id} title={event.title} actions={<Badge tone="brand">{event.kind}</Badge>}>
+          return <Card key={event.id} title={event.title} actions={<Badge tone="brand">{eventKinds[event.kind]}</Badge>}>
             <p className="font-medium">{when(event.starts_at)}{event.ends_at && ' – ' + when(event.ends_at)}</p>
             <p className="text-slate-600">{event.location}</p>
             {id && <p className="mt-3 wrap-anywhere whitespace-pre-wrap">{event.description}</p>}

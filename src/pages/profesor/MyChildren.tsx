@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, Select } from '../../components/ui'
 import { matches } from '../admin/admin'
 import FeedbackButton from './FeedbackButton'
@@ -32,9 +33,7 @@ export default function MyChildren() {
         } />}
         <ul className="divide-y divide-slate-100">
           {rows.map(child => <li key={child.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-            <span aria-hidden="true" className="hidden size-11 shrink-0 place-items-center rounded-full bg-brand-50 font-semibold text-brand-700 sm:grid">
-              {child.full_name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
-            </span>
+            <Avatar name={child.full_name} kind="elev" size="lg" className="max-sm:hidden" />
             <div className="min-w-36 flex-1">
               <h2 className="font-semibold wrap-anywhere">{child.full_name}</h2>
               <div className="my-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">

@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Modal, PageHeader, Select, Table, Textarea } from '../../components/ui'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
-import type { Child, EventKind, EventRsvp, SigmaEvent } from '../../lib/types'
-import { linkStyle, value } from './admin'
+import type { Child, EventRsvp, SigmaEvent } from '../../lib/types'
+import { eventKinds, linkStyle, value } from './admin'
 import { Editor, type EditorProps } from './Forms'
 
 type Guest = Pick<Child, 'id' | 'full_name' | 'active'>
@@ -15,7 +15,6 @@ type EventRow = SigmaEvent & {
   event_rsvps: { response: EventRsvp['response']; children: Guest }[]
 }
 
-const kinds: Record<EventKind, string> = { atelier: 'Atelier', concurs: 'Concurs', serbare: 'Serbare', altul: 'Altul' }
 const responses = {
   particip: { label: 'Particip', tone: 'green' },
   nu_particip: { label: 'Nu particip', tone: 'red' },
@@ -52,7 +51,7 @@ export default function Events() {
           {data.map(e => {
             const rows = guests(e)
             return (
-              <Card key={e.id} title={e.title} actions={<Badge tone="brand">{kinds[e.kind]}</Badge>}>
+              <Card key={e.id} title={e.title} actions={<Badge tone="brand">{eventKinds[e.kind]}</Badge>}>
                 <p className="font-medium">{new Date(e.starts_at).toLocaleString('ro-RO', { dateStyle: 'long', timeStyle: 'short' })}
                   {e.location && ' · ' + e.location}</p>
                 {e.description && <p className="mt-1 text-sm wrap-anywhere whitespace-pre-wrap text-slate-600">{e.description}</p>}
@@ -118,7 +117,7 @@ function EventEditor({ event, onInviteFailure, ...props }: EditorProps & {
       {!event && <>
         <Input label="Titlu" name="title" required pattern=".*\S.*" />
         <Select label="Tip" name="kind">
-          {Object.entries(kinds).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+          {Object.entries(eventKinds).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
         </Select>
         <Input label="Data și ora" type="datetime-local" name="start" required />
         <Input label="Locație" name="location" />

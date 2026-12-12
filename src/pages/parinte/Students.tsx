@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader, SubscriptionBadge } from '../../components/ui'
 import { useQuery, type QueryState } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -14,19 +15,21 @@ export default function Students() {
   const [selected, setSelected] = useState('')
   const { data, error, refetch } = useQuery(() => supabase.from('children')
     .select('id, full_name, grade').order('full_name').overrideTypes<Student[], { merge: false }>(), [])
-  if (error) return <ErrorBox message={error} onRetry={refetch} />
-  if (!data) return <Loading />
-  const student = data.find(s => s.id === selected) ?? data[0]
-  if (!student) return <EmptyState title="Nu ai elevi asociați contului" />
+  const student = data?.find(s => s.id === selected) ?? data?.[0]
   return <>
-    <PageHeader title="Copiii mei" actions={<Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
-    {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
-      {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
-        className="cursor-pointer rounded-xl border border-slate-200 bg-white px-5 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
-        {s.full_name}<span className="block text-xs font-normal">Clasa {grades[s.grade]}</span>
-      </button>)}
-    </div>}
-    <StudentDetails key={student.id} student={student} />
+    <PageHeader title="Copiii mei" actions={student &&
+      <Link className={linkStyle} to="/parinte/evenimente">Vezi invitațiile →</Link>} />
+    {error ? <ErrorBox message={error} onRetry={refetch} /> : !data ? <Loading /> :
+      !student ? <EmptyState title="Nu ai copii asociați contului" /> : <>
+        {data.length > 1 && <div className="mb-5 flex flex-wrap gap-3">
+          {data.map(s => <button key={s.id} aria-pressed={student.id === s.id} onClick={() => setSelected(s.id)}
+            className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left font-semibold hover:border-brand-500 aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-800">
+            <Avatar name={s.full_name} kind="elev" />
+            <span>{s.full_name}<span className="block text-xs font-normal">Clasa {grades[s.grade]}</span></span>
+          </button>)}
+        </div>}
+        <StudentDetails key={student.id} student={student} />
+      </>}
   </>
 }
 
@@ -67,7 +70,10 @@ function StudentDetails({ student }: { student: Student }) {
     </Card>
     <Card title="Feedback de la profesori">
       <Rows query={feedback}>{f => <div key={f.id}>
-        <p className="mb-1 text-sm text-slate-500">{f.profiles?.full_name ?? 'Profesor'} · {date(f.created_at)}</p>
+        <p className="mb-1 flex items-center gap-2 text-sm text-slate-500">
+          <Avatar name={f.profiles?.full_name ?? 'Profesor'} kind="profesor" size="sm" />
+          {f.profiles?.full_name ?? 'Profesor'} · {date(f.created_at)}
+        </p>
         <p className="wrap-anywhere whitespace-pre-wrap">{f.body}</p>
       </div>}</Rows>
     </Card>
