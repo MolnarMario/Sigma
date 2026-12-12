@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { RoleLayout, type NavItem } from '../../components/RoleLayout'
+import { lazy } from 'react'
 import Placeholder from '../Placeholder'
 import { MyGroups, GroupPage } from './Groups'
 import { EmptyState, PageHeader } from '../../components/ui'
@@ -7,6 +8,7 @@ import MyChildren from './MyChildren'
 import TeacherEvents from './TeacherEvents'
 
 // Zona /profesor/*. Faza 3 (grupe, prezență, feedback) și faza 5 (fișe).
+const Worksheets = lazy(() => import('./Worksheets'))
 const NAV: NavItem[] = [
   { to: '/profesor', label: 'Grupele mele', icon: '◫', end: true },
   { to: '/profesor/copii', label: 'Copiii mei', icon: '☺' },
@@ -29,7 +31,7 @@ export default function ProfesorArea() {
         <Route path="grupe/:id/prezenta" element={<GroupPage attendance />} />
         <Route path="grupe/:id" element={<GroupPage />} />
         <Route path="grupe/:id/istoric" element={<GroupPage />} />
-        <Route path="fise/*" element={<Placeholder title="Fișe" phase={5} />} />
+        <Route path="fise/:id?" element={<Worksheets />} />
         <Route path="*" element={<Placeholder title="Pagina nu există" backTo="/profesor" />} />
       </Routes>
     </RoleLayout>
