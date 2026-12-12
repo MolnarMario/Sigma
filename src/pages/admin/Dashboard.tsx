@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { AdminDashboard, SubscriptionView } from '../../lib/types'
 import { date, linkStyle, money, remaining } from './admin'
+import { downloadAdminReport } from './export'
 
 type Alert = SubscriptionView & { children: { full_name: string }; groups: { name: string } | null }
 
@@ -17,9 +18,10 @@ export default function Dashboard() {
   const stats = dashboard.data
   return (
     <>
-      <PageHeader title="Panou admin" subtitle="Situația abonamentelor" actions={
+      <PageHeader title="Panou admin" subtitle="Situația abonamentelor" actions={<>
+        <ExportButton />
         <Link className={linkStyle + ' text-sm'} to="/admin/abonamente">Toate abonamentele →</Link>
-      } />
+      </>} />
       {dashboard.error ? <ErrorBox message={dashboard.error} onRetry={dashboard.refetch} /> : !stats ? <Loading /> :
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard label="Elevi activi" value={stats.active_children} tone="success" />
@@ -57,7 +59,7 @@ function AlertList({ rows, unpaid }: { rows: Alert[]; unpaid?: boolean }) {
               <SubscriptionBadge status={s.status} paid={s.paid} />
               <span className="text-slate-600">{remaining(s)}</span>
             </div>
-            {unpaid && <Reminder subscription={s} />}
+            <Reminder subscription={s} unpaid={unpaid} />
           </li>
         )}
       </ul>
@@ -65,28 +67,42 @@ function AlertList({ rows, unpaid }: { rows: Alert[]; unpaid?: boolean }) {
   )
 }
 
-type PaymentDetails = {
-  paid: boolean
-  price: number
+type Details = SubscriptionView & {
   children: { full_name: string; child_parents: { profiles: { id: string; phone: string | null } }[] }
 }
 
-function Reminder({ subscription: s }: { subscription: Alert }) {
+/** Ce scrie reminderul de reînnoire: câte ședințe mai are abonamentul sau când se încheie. */
+function renewalText(name: string, s: Pick<SubscriptionView, 'sessions_left' | 'days_left' | 'end_date'>) {
+  const left = s.sessions_left != null
+    ? 'mai are ' + (s.sessions_left === 1 ? 'o ședință' : s.sessions_left + ' ședințe')
+    : s.days_left === 0 ? 'se încheie azi' : 'se încheie pe ' + date(s.end_date!)
+  return 'Bună ziua! Abonamentul lui ' + name + ' ' + left + '. Vă rugăm să-l reînnoiți la timp. — Sigma'
+}
+
+/**
+ * Adaugă manual un reminder în lista de notificări (adminul îl trimite apoi pe WhatsApp):
+ * de plată pentru abonamentele neachitate, de reînnoire pentru cele care expiră curând.
+ */
+function Reminder({ subscription: s, unpaid }: { subscription: Alert; unpaid?: boolean }) {
   const toast = useToast()
   const [queued, setQueued] = useState(false)
   const send = useMutation(async () => {
-    // Reconfirmăm plata și destinatarii la apăsare, inclusiv după o modificare în alt tab.
-    const { data, error } = await supabase.from('subscriptions')
-      .select('paid, price, children(full_name, child_parents(profiles(id, phone)))')
-      .eq('id', s.id).eq('child_id', s.child_id).single<PaymentDetails>()
+    // Reconfirmăm situația și destinatarii la apăsare, inclusiv după o modificare în alt tab.
+    const { data, error } = await supabase.from('v_subscriptions')
+      .select('*, children(full_name, child_parents(profiles(id, phone)))')
+      .eq('id', s.id).eq('child_id', s.child_id).single<Details>()
     if (error) return { data: null, error }
-    if (data.paid || data.price !== s.price) throw new Error('Plata s-a modificat. Reîncarcă panoul.')
+    if (unpaid ? data.paid || data.price !== s.price : data.status !== 'expira_curand')
+      throw new Error('Abonamentul s-a modificat. Reîncarcă panoul.')
     const parents = data.children.child_parents
     if (!parents.length) throw new Error('Asociază mai întâi un părinte în fișa elevului.')
-    const message = 'Bună ziua! Vă reamintim că abonamentul pentru ' + data.children.full_name +
-      ' din ' + date(s.start_date) + ' (' + money(s.price) + ') este neachitat. Vă mulțumim! — Sigma'
+    const message = unpaid
+      ? 'Bună ziua! Vă reamintim că abonamentul pentru ' + data.children.full_name +
+        ' din ' + date(s.start_date) + ' (' + money(s.price) + ') este neachitat. Vă mulțumim! — Sigma'
+      : renewalText(data.children.full_name, data)
     return supabase.from('notifications').insert(parents.map(({ profiles: p }) => ({
-      kind: 'reminder_plata', recipient_id: p.id, phone: p.phone, child_id: s.child_id, message, link: '/parinte',
+      kind: unpaid ? 'reminder_plata' : 'abonament_expira',
+      recipient_id: p.id, phone: p.phone, child_id: s.child_id, message, link: '/parinte',
     })))
   })
   if (queued) return <div className="flex flex-wrap items-center gap-2">
@@ -101,6 +117,22 @@ function Reminder({ subscription: s }: { subscription: Alert }) {
         setQueued(true)
         toast.success('Reminder adăugat în lista de notificări')
       }
-    }}>Trimite reminder de plată</Button>
+    }}>{unpaid ? 'Trimite reminder de plată' : 'Trimite reminder de reînnoire'}</Button>
   )
+}
+
+function ExportButton() {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  return <Button variant="secondary" size="sm" loading={busy} title="Toate prezențele și toate abonamentele, pe două foi"
+    onClick={async () => {
+      setBusy(true)
+      try {
+        await downloadAdminReport()
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Nu am putut genera fișierul Excel.')
+      } finally {
+        setBusy(false)
+      }
+    }}>Export Excel: prezențe și plăți</Button>
 }

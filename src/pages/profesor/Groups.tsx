@@ -3,9 +3,11 @@ import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader } from '../../co
 import { useAuth } from '../../lib/auth'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
-import type { AttendanceStatus, Child, Group, Session } from '../../lib/types'
+import type { AttendanceStatus, Child, Group, Session, SubmissionView } from '../../lib/types'
 import AttendancePage from './AttendancePage'
 import { bucharestNow, formatDay, nextLesson } from './schedule'
+import { groupBy } from './scores'
+import { ScoreSummary, SheetResults } from './ScoreSummary'
 
 const primary = 'inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700'
 const link = 'inline-flex min-h-11 items-center text-sm font-medium text-brand-700 hover:underline'
@@ -69,8 +71,34 @@ function GroupDetails({ id, teacher, attendance }: { id: string; teacher: string
       actions={attendance
         ? <Link className={link} to={`/profesor/grupe/${id}`}>Istoric ședințe →</Link>
         : group.data.active && <Link className={primary} to={`/profesor/grupe/${id}/prezenta`}>Prezența de azi</Link>} />
-    {attendance ? <AttendancePage groupId={id} /> : <History groupId={id} />}
+    {attendance ? <AttendancePage groupId={id} /> : <><GroupScores groupId={id} /><History groupId={id} /></>}
   </div>
+}
+
+/** Fișele atribuite acestei grupe: media grupei și rezultatele fiecărui copil. */
+function GroupScores({ groupId }: { groupId: string }) {
+  const results = useQuery(() => supabase.from('v_submissions').select('*').eq('group_id', groupId)
+    .order('due_at', { ascending: false, nullsFirst: false }).order('worksheet_title')
+    .overrideTypes<SubmissionView[], { merge: false }>(), [groupId])
+  if (results.error) return <ErrorBox message={results.error} onRetry={results.refetch} />
+  if (!results.data) return <Loading />
+  if (!results.data.length) return null
+  const children = [...groupBy(results.data, s => s.child_id).values()]
+    .sort((a, b) => a[0].child_name.localeCompare(b[0].child_name, 'ro'))
+  return <Card title="Rezultate la fișe" className="mb-6">
+    <ScoreSummary rows={results.data} label="Grupa" />
+    <ul className="mt-4 divide-y divide-slate-100">
+      {children.map(rows => <li key={rows[0].child_id} className="py-2">
+        <details>
+          <summary className="cursor-pointer">
+            <span className="font-medium wrap-anywhere">{rows[0].child_name}</span>
+            <ScoreSummary rows={rows} label="Fișe" />
+          </summary>
+          <SheetResults rows={rows} />
+        </details>
+      </li>)}
+    </ul>
+  </Card>
 }
 
 type Lesson = Pick<Session, 'id' | 'held_on' | 'topic'> & {
