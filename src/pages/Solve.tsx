@@ -1,15 +1,18 @@
-import { lazy, Suspense, useState } from 'react'
+import { incompleteFormula, numericValue } from '../components/mathInput'
+import MathKeyboard from '../components/MathKeyboard'
+import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Button, Card, ErrorBox, Input, Loading, PageHeader } from '../components/ui'
+import { Button, Card, ErrorBox, Loading, PageHeader } from '../components/ui'
 import { Tex } from '../components/Tex'
 import { useMutation, useQuery } from '../lib/query'
 import { supabase } from '../lib/supabase'
-import type { WorksheetItem } from '../lib/types'
+import type { FisaItem, GivenAnswer } from '../lib/types'
 
-const MathField = lazy(() => import('../components/MathField'))
-type Answer = { value: string | boolean } | { index: number }
+import MathField from '../components/MathField'
+
+type Answer = GivenAnswer
 type Progress = { answer: Answer; correct: boolean; done: boolean; earned: number }
-type Item = Omit<WorksheetItem, 'answer' | 'worksheet_id'> & { state: Progress | null }
+type Item = FisaItem
 type Score = { score: number; max_score: number }
 type Sheet = Score & { title: string; description: string | null; child_name: string; due_at: string | null; submitted_at: string | null
   attempt: number; can_retry: boolean; items: Item[] }
@@ -46,6 +49,7 @@ function Session({ token }: { token: string }) {
         }}>Reia fișa</Button>
       </div>}
     </Card> : <>
+      {data.items.some(i => i.kind === 'numeric' || i.kind === 'completare') && <MathKeyboard />}
       {data.description && <Tex>{data.description}</Tex>}
       <p>{done} din {data.items.length} rezolvate · Ai două încercări. A doua valorează jumătate din punctaj.</p>
       <progress className="w-full accent-brand-600" value={done} max={data.items.length || 1} />
@@ -67,22 +71,30 @@ function Exercise({ item, number, token, state, update }: {
 }) {
   const [answer, setAnswer] = useState<Answer | undefined>(state?.answer)
   const value = answer && 'value' in answer ? answer.value : ''
+  const multiple = item.kind === 'grila' && item.multiple
+  const selected = answer && 'indices' in answer ? answer.indices : []
   const choices = item.kind === 'adevarat_fals' ? ['Adevărat', 'Fals'] : item.options
-  const check = useMutation(() => supabase.rpc('fisa_check', { p_token: token, p_item: item.id, p_answer: answer }))
+  const check = useMutation(() => supabase.rpc('fisa_check', { p_token: token, p_item: item.id, p_answer: item.kind === 'numeric' ? { value: numericValue(String(value)) } : answer }))
   const feedback = { ...item, ...state }
   return <Card title={'Exercițiul ' + number} actions={item.points + ' p'}>
     <div className="space-y-4">
       <Tex className="block overflow-x-auto py-2 text-lg whitespace-pre-wrap">{item.prompt}</Tex>
       {!state?.done && <fieldset disabled={check.loading} className="grid min-w-0 gap-3">
+        {item.kind === 'grila' && <legend className="mb-2 text-sm text-slate-600">
+          {multiple ? 'Bifează toate variantele corecte.' : 'Alege o singură variantă.'}
+        </legend>}
         {choices ? choices.map((choice, i) => <label key={i} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3 has-checked:bg-brand-50">
-          <input type="radio" name={item.id}
-            checked={item.kind === 'grila' ? !!answer && 'index' in answer && answer.index === i : value === (i === 0)}
-            onChange={() => setAnswer(item.kind === 'grila' ? { index: i } : { value: i === 0 })} />
+          <input type={multiple ? 'checkbox' : 'radio'} name={item.id} className="size-5 shrink-0 accent-brand-600"
+            checked={multiple ? selected.includes(i) : item.kind === 'grila' ? !!answer && 'index' in answer && answer.index === i : value === (i === 0)}
+            onChange={e => {
+              if (multiple) setAnswer({ indices: e.target.checked ? [...selected, i] : selected.filter(j => j !== i) })
+              else setAnswer(item.kind === 'grila' ? { index: i } : { value: i === 0 })
+            }} />
           <Tex className="overflow-x-auto">{choice}</Tex>
-        </label>) : item.kind === 'completare' ?
-          <Suspense fallback={<Loading />}><MathField value={String(value)} change={v => setAnswer({ value: v })} /></Suspense> :
-          <Input label="Răspuns" placeholder="5/6 sau 0,83" value={String(value)} onChange={e => setAnswer({ value: e.target.value })} />}
-        <Button loading={check.loading} disabled={!answer || ('value' in answer && (!String(value).trim() || String(value).includes('\\placeholder')))}
+        </label>) :
+          <MathField label="Răspuns" value={String(value)} change={v => setAnswer({ value: v })}
+            placeholder={item.kind === 'numeric' ? '5/6 sau 0,83' : undefined} />}
+        <Button loading={check.loading} disabled={!answer || (multiple && selected.length < 2) || ('value' in answer && (!String(value).trim() || incompleteFormula(String(value))))}
           onClick={async () => {
             const res = await check.mutate()
             if (res.data) update(res.data as Feedback)

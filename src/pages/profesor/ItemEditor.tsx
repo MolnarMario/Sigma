@@ -1,71 +1,20 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { incompleteFormula } from '../../components/mathInput'
+import { useRef, useState } from 'react'
 import { kinds } from './kinds'
 import { Tex } from '../../components/Tex'
-import { Button, ErrorBox, Input, Loading, Select, Textarea } from '../../components/ui'
+import { Button, ErrorBox, Input, Select, Textarea } from '../../components/ui'
 import { useMutation } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { AnswerKey, ItemKind, WorksheetItem } from '../../lib/types'
 import { generate, hasPlaceholders, TemplateError, type Template, type TemplateVar, type Variant } from '../../lib/template'
 
-const MathField = lazy(() => import('../../components/MathField'))
+import MathField from '../../components/MathField'
 
+const MAX_OPTIONS = 5
 
-const Keyboard = lazy(() => import('../../components/MathField').then(m => ({ default: m.Keyboard })))
-
-function Prompt({ initial = '', random }: { initial?: string; random: boolean }) {
-  const [value, setValue] = useState(initial)
-  const [range, setRange] = useState<{ start: number; end: number; delimiter: string } | null>(null)
-  const area = useRef<HTMLTextAreaElement>(null)
-
-  function toggle() {
-    const input = area.current!
-    if (range) {
-      setRange(null)
-      input.focus()
-      input.setSelectionRange(range.end, range.end)
-      return
-    }
-    const start = input.selectionStart
-    const end = input.selectionEnd
-    // Edit the whole formula while preserving its original delimiters.
-    for (const match of value.matchAll(/(?<!\\)(\$\$|\$)([\s\S]+?)(?<!\\)\1/g)) {
-      const right = match.index + match[0].length
-      if (start >= match.index && end <= right && start < right) {
-        setRange({ start: match.index, end: right, delimiter: match[1] })
-        return
-      }
-    }
-    setRange({ start, end, delimiter: '' })
-  }
-
-  function update(formula: string) {
-    if (!range) return
-    const delimiter = formula ? range.delimiter || '$' : ''
-    const insert = delimiter + formula + delimiter
-    setValue(value.slice(0, range.start) + insert + value.slice(range.end))
-    setRange({ ...range, end: range.start + insert.length, delimiter })
-  }
-
-  return <div className="min-w-0 space-y-2">
-    <Textarea ref={area} required rows={3} name="prompt" label="Enunț" value={value}
-      onFocus={() => setRange(null)} onChange={e => setValue(e.target.value)}
-      placeholder={random ? 'Calculează [[a]] − [[b]] = ?' : 'Calculează $x^2 + 1$ pentru $x = 3$.'} />
-    <Button size="sm" variant="secondary" aria-expanded={!!range} onClick={toggle}>
-      {range ? 'Gata · Înapoi la text' : '∑ Tastatură matematică'}
-    </Button>
-    {range && <Suspense fallback={<Loading />}>
-      <Keyboard value={value.slice(range.start + range.delimiter.length, range.end - range.delimiter.length)} change={update} />
-    </Suspense>}
-    <p className="text-sm text-slate-500">Scrie LaTeX între $ și $ sau pune cursorul în text ori într-o formulă și deschide tastatura.</p>
-    {value && <Tex className="block overflow-x-auto py-2 whitespace-pre-wrap text-brand-700">{value}</Tex>}
-  </div>
-}
-function Mixed({ label, name, initial }: { label: string; name: string; initial?: string | null }) {
+function Mixed({ label, name, initial, placeholder }: { label: string; name: string; initial?: string | null; placeholder?: string }) {
   const [value, set] = useState(initial ?? '')
-  return <div>
-    <Textarea required={name !== 'hint'} rows={2} name={name} label={label} value={value} onChange={e => set(e.target.value)} />
-    {value && <Tex className="block overflow-x-auto py-2 whitespace-pre-wrap text-brand-700">{value}</Tex>}
-  </div>
+  return <MathField name={name} label={label} value={value} change={set} placeholder={placeholder} />
 }
 
 const blankVar = (name: string): TemplateVar => ({ name, min: 10, max: 100, step: 1 })
@@ -116,8 +65,13 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
   const key = item?.answer
   const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'numeric')
   const [accepted, setAccepted] = useState(key && 'accepted' in key ? key.accepted : [''])
-  const [options, setOptions] = useState(item?.options?.join('\n') ?? '')
-  const choices = options.split('\n').map(o => o.trim()).filter(Boolean)
+  const [multiple, setMultiple] = useState(!!key && 'indices' in key)
+  const [options, setOptions] = useState(() => (item?.options ?? ['', '']).map((text, i) => ({
+    text,
+    correct: !!key && (('index' in key && key.index === i) || ('indices' in key && key.indices.includes(i))),
+  })))
+  const choices = options.map(o => o.text.trim())
+  const correct = options.flatMap((o, i) => o.correct ? [i] : [])
   const [error, setError] = useState('')
   const [random, setRandom] = useState(!!item?.template)
   const [template, setTemplate] = useState<Template>(item?.template ?? emptyTemplate())
@@ -143,13 +97,20 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
     }
   }
 
-  return <form ref={formRef} className="grid gap-4" onSubmit={async e => {
+
+  return <form ref={formRef} className="grid gap-4" onKeyDown={e => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.defaultPrevented) return
+    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && ['number', 'text'].includes(e.target.type))) {
+      e.preventDefault()
+      e.target.blur()
+    }
+  }} onSubmit={async e => {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     const get = (name: string) => String(form.get(name) ?? '').trim()
     let answer: AnswerKey
     let variants: Variant[] = []
-    if (get('prompt').includes('\\placeholder')) return setError('Completează formula din enunț.')
+    if (['prompt', 'hint', 'solution'].some(name => incompleteFormula(get(name)))) return setError('Completează formulele.')
     if (!get('prompt') || !get('solution')) return setError('Completează enunțul și soluția.')
     if (!templated && ['prompt', 'hint', 'solution'].some(n => hasPlaceholders(get(n))))
       return setError('Fără valori generate, scoate expresiile [[…]] din enunț, indiciu și soluție (sau bifează „Valori generate”).')
@@ -163,14 +124,19 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
         } else answer = { value: Number(get('value')), tolerance: Number(get('tolerance')) }
         break
       case 'grila':
-        if (choices.length < 2) return setError('Adaugă cel puțin două variante.')
-        answer = { index: Number(get('index')) }
+        if (choices.length < 2 || choices.length > MAX_OPTIONS || choices.some(o => !o || incompleteFormula(o)))
+          return setError('Completează între 2 și 5 variante de răspuns.')
+        if (new Set(choices).size !== choices.length) return setError('Variantele trebuie să fie diferite.')
+        if (multiple ? correct.length < 2 : correct.length !== 1)
+          return setError(multiple ? 'Bifează cel puțin două variante corecte.' : 'Selectează varianta corectă.')
+        answer = multiple ? { indices: correct } : { index: correct[0] }
         break
       case 'adevarat_fals':
         answer = { value: get('truth') === 'true' }
         break
       case 'completare':
-        if (accepted.some(a => !a.trim() || a.includes('\\placeholder'))) return setError('Completează toate răspunsurile acceptate.')
+        if (accepted.length > MAX_OPTIONS) return setError('Poți salva cel mult 5 răspunsuri acceptate.')
+        if (accepted.some(a => !a.trim() || incompleteFormula(a))) return setError('Completează toate răspunsurile acceptate.')
         answer = { accepted: accepted.map(a => a.trim()) }
     }
     setError('')
@@ -186,7 +152,8 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
       <input type="checkbox" checked={random} onChange={e => { setRandom(e.target.checked); setPreview(null) }} />
       Valori generate aleatoriu · fiecare elev primește alte numere
     </label>}
-    <Prompt initial={item?.prompt} random={templated} />
+    <Mixed label="Enunț" name="prompt" initial={item?.prompt}
+      placeholder={templated ? 'Calculează [[a]] − [[b]] = ?' : 'Calculează $x^2 + 1$ pentru $x = 3$.'} />
     {templated && <TemplateFields template={template} change={t => { setTemplate(t); setPreview(null) }} />}
     {kind === 'numeric' && <div className="grid grid-cols-2 gap-3">
       {!templated && <Input label="Valoare" name="value" type="number" step="any" required defaultValue={key && 'value' in key && typeof key.value === 'number' ? key.value : ''} />}
@@ -196,21 +163,42 @@ export default function ItemEditor({ sheet, item, position, close, refresh }: {
       <option value="true">Adevărat</option><option value="false">Fals</option>
     </Select>}
     {kind === 'grila' && <>
-      <Textarea label="Variante · una pe rând" required value={options} onChange={e => setOptions(e.target.value)} />
-      <p>Bifează răspunsul corect</p>
-      {choices.map((o, i) => <label key={i} className="flex items-center gap-2">
-        <input required type="radio" name="index" value={i} defaultChecked={!!key && 'index' in key && key.index === i} />
-        <Tex>{o}</Tex>
-      </label>)}
+      <Select label="Răspunsuri corecte" value={multiple ? 'multiple' : 'single'} onChange={e => {
+        const multi = e.target.value === 'multiple'
+        setMultiple(multi)
+        if (!multi && correct.length > 1) setOptions(options.map(o => ({ ...o, correct: false })))
+        setError('')
+      }}>
+        <option value="single">O singură variantă corectă</option>
+        <option value="multiple">Mai multe variante corecte</option>
+      </Select>
+      <fieldset className="min-w-0 space-y-3">
+        <legend className="font-medium">Variante de răspuns · {options.length}/{MAX_OPTIONS}</legend>
+        <p className="text-sm text-slate-500">{multiple ? 'Bifează toate variantele corecte, cel puțin două.' : 'Marchează o singură variantă corectă.'}</p>
+        {options.map((option, i) => <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+          <input type={multiple ? 'checkbox' : 'radio'} name="correct" checked={option.correct}
+            className="size-5 accent-brand-600" aria-label={'Varianta ' + (i + 1) + ' corectă'}
+            onChange={e => setOptions(options.map((o, j) => ({
+              ...o, correct: i === j ? e.target.checked : multiple && o.correct,
+            })))} />
+          <Input data-math-input="mixed" required aria-label={'Varianta ' + (i + 1)} placeholder={'Varianta ' + (i + 1)} value={option.text}
+            onChange={e => setOptions(options.map((o, j) => i === j ? { ...o, text: e.target.value } : o))} />
+          <Button size="sm" variant="ghost" disabled={options.length <= 2} aria-label={'Elimină varianta ' + (i + 1)}
+            onClick={() => setOptions(options.filter((_, j) => i !== j))}>✕</Button>
+          {option.text.includes('$') && <Tex className="col-start-2 overflow-x-auto text-brand-700">{option.text}</Tex>}
+        </div>)}
+        <Button variant="secondary" disabled={options.length >= MAX_OPTIONS}
+          onClick={() => setOptions([...options, { text: '', correct: false }])}>+ Adaugă variantă</Button>
+      </fieldset>
     </>}
-    {kind === 'completare' && <Suspense fallback={<Loading />}>
-      <p>Răspunsuri acceptate · text, LaTeX sau tastatură matematică</p>
+    {kind === 'completare' && <>
+      <p>Răspunsuri acceptate · {accepted.length}/{MAX_OPTIONS}</p>
       {accepted.map((a, i) => <div key={i} className="min-w-0">
         <MathField value={a} change={v => setAccepted(accepted.map((x, j) => i === j ? v : x))} />
         {accepted.length > 1 && <Button variant="ghost" onClick={() => setAccepted(accepted.filter((_, j) => i !== j))}>Elimină varianta</Button>}
       </div>)}
-      <Button variant="secondary" onClick={() => setAccepted([...accepted, ''])}>+ Alt răspuns</Button>
-    </Suspense>}
+      <Button variant="secondary" disabled={accepted.length >= MAX_OPTIONS} onClick={() => setAccepted([...accepted, ''])}>+ Alt răspuns</Button>
+    </>}
     <Mixed name="hint" label="Indiciu (opțional)" initial={item?.hint} />
     <Mixed name="solution" label="Soluție" initial={item?.solution} />
     <div className="grid grid-cols-2 gap-3">
