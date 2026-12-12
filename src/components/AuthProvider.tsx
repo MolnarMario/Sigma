@@ -4,7 +4,7 @@ import { accountApi } from '../lib/accounts'
 import { AuthContext, authErrorRo, type AuthState } from '../lib/auth'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import type { Profile } from '../lib/types'
-import { normalizePhone } from '../lib/whatsapp'
+import { toE164 } from '../lib/whatsapp'
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle()
@@ -60,8 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signInWithPassword({ email: id.toLowerCase(), password })
       return error ? authErrorRo(error.message) : null
     }
-    const phone = normalizePhone(id)
-    if (!/^[1-9]\d{7,14}$/.test(phone)) return 'Scrie un email sau un număr de telefon valid.'
+    // aceeași normalizare ca la salvarea profilului (E.164), ca „+40 0722…” să găsească „+40722…”
+    let phone: string
+    try {
+      phone = toE164(id).slice(1)
+    } catch (e) {
+      return /\d/.test(id) ? (e as Error).message : 'Scrie un email sau un număr de telefon valid.'
+    }
+    if (!phone) return 'Scrie un email sau un număr de telefon valid.'
     const tokens = await accountApi<{ access_token: string; refresh_token: string }>({ action: 'login', phone, password })
     if (tokens.data === null) return tokens.error
     const { error } = await supabase.auth.setSession(tokens.data)

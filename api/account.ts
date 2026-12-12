@@ -55,7 +55,7 @@ async function handle(request: Request) {
 }
 
 async function login(c: Clients, body: Body) {
-  // aceeași normalizare ca normalizePhone din src/lib/whatsapp.ts: „0722 …” → „40722…”
+  // clientul trimite deja numărul ca toE164 din src/lib/whatsapp.ts, fără „+”; păstrăm și „0722 …” → „40722…”
   const digits = (typeof body.phone === 'string' ? body.phone.replace(/\D/g, '') : '')
     .replace(/^00/, '').replace(/^0/, '40')
   const password = typeof body.password === 'string' ? body.password : ''
@@ -73,8 +73,8 @@ async function login(c: Clients, body: Body) {
   if (claim.data !== true)
     return json(429, { error: `Prea multe încercări greșite. Încearcă din nou peste ${WINDOW_MINUTES} minute sau intră cu emailul.` })
 
-  // Telefonul nu e unic (ex. un profesor care e și părinte), așa că încercăm conturile cu acest număr.
-  // Limita ține mică o încercare de ghicire a parolei; cine are mai multe conturi pe același număr intră cu emailul.
+  // Migrația telefon_e164 face telefonul unic, deci găsim cel mult un cont; limita de 3 rămâne
+  // doar ca plasă de siguranță pentru o bază în care migrația încă nu e aplicată.
   const { data: profiles, error } = await c.admin.from('profiles').select('user_id')
     .eq('phone', phone).not('user_id', 'is', null).limit(3)
   if (error) return json(500, { error: error.message })

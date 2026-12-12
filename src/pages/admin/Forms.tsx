@@ -5,7 +5,7 @@ import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import type { Child, Group } from '../../lib/types'
-import { normalizePhone } from '../../lib/whatsapp'
+import { toE164 } from '../../lib/whatsapp'
 import { CredentialsDialog, PasswordField, type Credentials } from './Accounts'
 import { byGrade, gradeOptions, value } from './admin'
 
@@ -112,9 +112,9 @@ export function ProfileEditor({ role, onSaved, ...props }: EditorProps & { role:
   if (done) return <CredentialsDialog credentials={done.credentials} onClose={() => onSaved(done.id)} />
   return (
     <Editor {...props} onSaved={() => {}} title={parent ? 'Părinte nou' : 'Profesor nou'} success="Cont creat" save={async form => {
-      const phone = normalizePhone(value(form, 'phone'))
-      if ((phone || parent) && !/^[1-9]\d{7,14}$/.test(phone)) throw new Error('Verifică numărul de telefon.')
-      const row = { role, full_name: value(form, 'name'), email: value(form, 'email').toLowerCase(), phone: phone ? '+' + phone : null }
+      const phone = toE164(value(form, 'phone'))
+      if (parent && !phone) throw new Error('Verifică numărul de telefon.')
+      const row = { role, full_name: value(form, 'name'), email: value(form, 'email').toLowerCase(), phone: phone || null }
       const created = await supabase.from('profiles').insert(row).select('id').single()
       if (created.error || !created.data) return created
       // Orice pas care eșuează după crearea profilului îl anulează (grupele lui revin la „fără profesor”),
@@ -144,7 +144,8 @@ export function ProfileEditor({ role, onSaved, ...props }: EditorProps & { role:
       <Input label="Email" name="email" type="email" required
         hint="Cu emailul sau cu telefonul și parola de mai jos se intră în cont." />
       <Input label={parent ? 'Telefon WhatsApp' : 'Telefon (opțional)'} name="phone" type="tel"
-        placeholder="07xx xxx xxx" pattern="[+0-9 .\(\)\-]+" required={parent} />
+        placeholder="07xx xxx xxx sau +39 347 …" pattern="[+0-9 .\(\)\-]+" required={parent}
+        hint="Număr din România: 07xx xxx xxx. Din străinătate: cu prefixul țării, de ex. +39 sau +44." />
       {!parent && (groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> : (
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium text-slate-700">Grupe atribuite (opțional)</legend>

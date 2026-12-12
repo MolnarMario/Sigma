@@ -8,12 +8,14 @@ export function dbErrorRo(error: { message: string; code?: string }): string {
   const m = error.message
   switch (error.code) {
     case '23505':
+      if (/profiles_phone_key/.test(m)) return 'Numărul de telefon e deja folosit la alt profil.'
       return 'Există deja o înregistrare cu aceste date.'
     case '23503':
       return 'Înregistrarea e folosită în altă parte și nu poate fi ștearsă sau modificată.'
     case '23502':
       return 'Lipsește un câmp obligatoriu.'
     case '23514':
+      if (/profiles_phone_e164/.test(m)) return 'Telefonul trebuie scris cu prefixul țării, de ex. +40 722 123 456.'
       return 'Una dintre valori nu e permisă.'
     case '42501':
       return 'Nu ai drept să faci această operație.'
