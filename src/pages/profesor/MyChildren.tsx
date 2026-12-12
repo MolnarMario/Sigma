@@ -27,7 +27,7 @@ export default function MyChildren() {
     && (!group || child.groups.some(g => g.id === group)))
 
   return <>
-    <PageHeader title="Copiii mei" subtitle="Feedbackul individual se păstrează separat de cel de la ședințe." />
+    <PageHeader title="Elevii mei" subtitle="Feedbackul individual se păstrează separat de cel de la ședințe." />
     {!data.pupils.length ? <EmptyState title="Nu ai copii activi în grupele tale" /> :
       <Card padded={false}>
         <div className="grid items-center gap-3 border-b border-slate-100 p-4 sm:grid-cols-2">

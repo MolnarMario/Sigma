@@ -11,7 +11,7 @@ import TeacherEvents from './TeacherEvents'
 const Worksheets = lazy(() => import('./Worksheets'))
 const NAV: NavItem[] = [
   { to: '/profesor', label: 'Grupele mele', icon: '◫', end: true },
-  { to: '/profesor/copii', label: 'Copiii mei', icon: '☺' },
+  { to: '/profesor/copii', label: 'Elevii mei', icon: '☺' },
   { to: '/profesor/fise', label: 'Fișe', icon: '∑' },
   { to: '/profesor/evenimente', label: 'Evenimente', icon: '★' },
   { to: '/profesor/notificari', label: 'Notificări', icon: '✉' },
