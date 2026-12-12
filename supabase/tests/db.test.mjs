@@ -387,6 +387,38 @@ await as('parinte.popescu@sigma.demo', async () => {
 await as('prof.ionescu@sigma.demo', async () => check('Profesorul vede confirmarea părintelui', (await q(
   'select response from event_rsvps where event_id=$1 and child_id=$2', [activityId, ana]))[0].response === 'particip'));
 
+// ── ștergerea evenimentelor: autorul (profesor) și adminul ──
+const eventExists = id => q('select id from events where id=$1', [id]).then(r => r.length === 1);
+await as('prof.marin@sigma.demo', async () => {
+  await q('delete from events where id=$1', [activityId]);
+});
+await as('parinte.popescu@sigma.demo', async () => {
+  await q('delete from events where id=$1', [activityId]);
+});
+check('Alt profesor sau părintele nu pot șterge evenimentul', await eventExists(activityId));
+await q("update notifications set status='trimis' where id=(select id from notifications where link=$1 limit 1)",
+  ['/parinte/evenimente/' + activityId]);
+await as('prof.ionescu@sigma.demo', async () => {
+  const [seedEvent] = await q("select id from events where created_by is distinct from me() limit 1");
+  if (seedEvent) {
+    await q('delete from events where id=$1', [seedEvent.id]);
+    check('Profesorul nu șterge evenimentele organizate de alții', await eventExists(seedEvent.id));
+  }
+  const deleted = await q('delete from events where id=$1 returning id', [activityId]);
+  check('Profesorul își șterge propriul eveniment', deleted.length === 1);
+});
+check('Ștergerea elimină invitațiile și confirmările', !(await eventExists(activityId))
+  && !(await q('select 1 from event_children where event_id=$1', [activityId])).length
+  && !(await q('select 1 from event_rsvps where event_id=$1', [activityId])).length);
+const leftovers = await q('select status from notifications where link=$1', ['/parinte/evenimente/' + activityId]);
+check('Invitațiile netrimise nu mai pleacă, cele trimise rămân în istoric',
+  leftovers.length === 1 && leftovers[0].status === 'trimis', JSON.stringify(leftovers));
+await as('admin@sigma.demo', async () => {
+  const [seedEvent] = await q('select id from events order by starts_at limit 1');
+  const deleted = await q('delete from events where id=$1 returning id', [seedEvent.id]);
+  check('Adminul poate șterge orice eveniment', deleted.length === 1);
+});
+
 // ── fișe de antrenament: valori generate, aceleași valori pentru toți, reluare, duplicare ──
 const sheet1 = '60000000-0000-0000-0000-000000000001';
 const variants = [3, 4, 5].map((a) => ({ prompt: `${a} + 2 = ?`, answer: { value: a + 2, tolerance: 0 }, hint: `Numără de la ${a}.`, solution: `${a} + 2 = ${a + 2}` }));
