@@ -31,7 +31,7 @@ export default function Children() {
     <>
       <PageHeader title="Elevi și părinți" subtitle="Deschide fișa unui elev pentru a-i asocia părinții și grupele."
         actions={<>
-          <Button variant="secondary" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
+          <Button variant="accent" onClick={() => setDialog('parent')}>+ Părinte nou</Button>
           <Button onClick={() => setDialog('child')}>+ Elev nou</Button>
         </>} />
       <Card padded={false}>

@@ -46,7 +46,7 @@ function ChildRecord({ id }: { id: string }) {
         actions={<Button variant="secondary" onClick={() => setDialog('child')}>Editează elevul</Button>} />
       <div className="grid grid-cols-1 gap-5">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Card title="Părinți" actions={<Button size="sm" onClick={() => setDialog('parent')}>+ Părinte nou</Button>}>
+          <Card title="Părinți" actions={<Button size="sm" variant="accent" onClick={() => setDialog('parent')}>+ Părinte nou</Button>}>
             {parents.error ? <ErrorBox message={parents.error} onRetry={parents.refetch} /> :
               !parents.data || linkParent.loading ? <Loading /> :
               <Relations label="Alege un părinte" relation={{ table: 'child_parents', child_id: id }} refresh={refetch}
