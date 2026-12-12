@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Select, Table } from '../../components/ui'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -27,11 +28,14 @@ export default function Teachers() {
           groups.error ? <ErrorBox message={groups.error} onRetry={groups.refetch} /> :
           !teachers.data || !groups.data ? <Loading /> :
           <Table stackOnNarrow rows={teachers.data} rowKey={p => p.id} empty={<EmptyState title="Niciun profesor încă" />} columns={[
-            { key: 'name', header: 'Profesor', render: p => <>
-              <p className="font-semibold">{p.full_name}</p>
-              <p className="text-slate-500">{p.email}</p>
-              {p.phone}
-            </> },
+            { key: 'name', header: 'Profesor', render: p => <div className="flex items-start gap-3">
+              <Avatar name={p.full_name} kind="profesor" />
+              <div className="min-w-0">
+                <p className="font-semibold">{p.full_name}</p>
+                <p className="text-slate-500">{p.email}</p>
+                {p.phone}
+              </div>
+            </div> },
             { key: 'account', header: 'Cont', render: p => <AccountCell person={p} onManage={() => setAccount(p)} /> },
             { key: 'groups', header: 'Grupe atribuite', render: p => {
               const assigned = groups.data!.filter(g => g.teacher_id === p.id)

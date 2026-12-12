@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, Modal } from '../../components/ui'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -88,9 +89,12 @@ export default function AttendancePage({ groupId }: { groupId: string }) {
       <ul className="divide-y divide-slate-100">
         {pupils.map(child => <li key={child.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="mb-1 font-medium wrap-anywhere">{child.full_name}</p>
-              <Remaining balance={byChild.get(child.id)} />
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar name={child.full_name} kind="elev" />
+              <div className="min-w-0">
+                <p className="mb-1 font-medium wrap-anywhere">{child.full_name}</p>
+                <Remaining balance={byChild.get(child.id)} />
+              </div>
             </div>
             <FeedbackButton child={child} groupId={groupId} disabled={busy} />
           </div>

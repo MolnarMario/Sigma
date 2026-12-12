@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Avatar } from '../../components/Avatar'
 import { Badge, Button, Card, EmptyState, ErrorBox, Input, Loading, PageHeader, Select, Table } from '../../components/ui'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -55,7 +56,9 @@ export default function Children() {
           showParents ? (
             <Table stackOnNarrow rows={(parents.data ?? []).filter(p => matches(p.full_name + ' ' + p.email, search))}
               rowKey={p => p.id} empty={<EmptyState title="Niciun părinte găsit" />} columns={[
-                { key: 'name', header: 'Părinte', render: p => p.full_name },
+                { key: 'name', header: 'Părinte', render: p => <span className="flex items-center gap-2">
+                  <Avatar name={p.full_name} kind="parinte" size="sm" />{p.full_name}
+                </span> },
                 { key: 'email', header: 'Email', render: p => p.email },
                 { key: 'phone', header: 'WhatsApp', render: p => p.phone ?? '—' },
                 { key: 'account', header: 'Cont', render: p => <AccountCell person={p} onManage={() => setAccount(p)} /> },
@@ -64,7 +67,9 @@ export default function Children() {
               ]} />
           ) : (
             <Table stackOnNarrow rows={rows} rowKey={c => c.id} empty={<EmptyState title="Niciun elev găsit" />} columns={[
-              { key: 'name', header: 'Elev', render: c => <Link className={linkStyle} to={c.id}>{c.full_name}</Link> },
+              { key: 'name', header: 'Elev', render: c => <span className="flex items-center gap-2">
+                <Avatar name={c.full_name} kind="elev" size="sm" /><Link className={linkStyle} to={c.id}>{c.full_name}</Link>
+              </span> },
               { key: 'grade', header: 'Clasă', render: c => grades[c.grade] },
               { key: 'parents', header: 'Părinți', render: c => c.child_parents.map(p => p.profiles.full_name).join(', ') || '—' },
               { key: 'active', header: 'Stare', render: c => c.active ? <Badge tone="green">Activ</Badge> : <Badge>Inactiv</Badge> },
