@@ -1,4 +1,4 @@
-import type { Group, SubscriptionView } from '../../lib/types'
+import type { EventKind, Group, SubscriptionView } from '../../lib/types'
 
 export const linkStyle = 'font-medium text-brand-700 hover:underline'
 /** Numele clasei, după numărul ei (doar clasele I–VIII; indexul 0 nu e folosit). */
@@ -6,6 +6,7 @@ export const grades = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
 /** Clasele care pot fi alese: I–VIII. */
 export const gradeOptions = grades.map((name, grade) => ({ grade, name })).slice(1)
 export const days = ['Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă', 'Duminică']
+export const eventKinds: Record<EventKind, string> = { atelier: 'Atelier', concurs: 'Concurs', serbare: 'Serbare', altul: 'Altul' }
 
 export function schedule(group: Group) {
   const time = [group.start_time, group.end_time].filter(Boolean).map(t => t?.slice(0, 5)).join('–')
