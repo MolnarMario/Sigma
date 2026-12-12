@@ -163,6 +163,12 @@ await as('admin@sigma.demo', async () => {
     values ('prof.nou@sigma.demo', 'profesor', 'Profesor Nou') returning id`);
   await q('update groups set teacher_id=$1 where id=$2', [teacher.id, group.id]);
   const [parent] = await q(`update profiles set phone='+40700000015' where email='nou.parinte@sigma.demo' returning id, phone`);
+  check('telefon fără prefix respins', await fails(() => q(`update profiles set phone='0722123456' where id=$1`, [parent.id])));
+  check('telefon cu spații respins', await fails(() => q(`update profiles set phone='+40 722 123 456' where id=$1`, [parent.id])));
+  check('același telefon la două profiluri respins', await fails(() =>
+    q(`update profiles set phone='+40700000015' where email='prof.nou@sigma.demo'`)));
+  check('telefon din străinătate acceptat', (await q(
+    `update profiles set phone='+393471234567' where email='prof.nou@sigma.demo' returning id`)).length === 1);
   const kids = await q(`insert into children (full_name, grade) values ('Alex Demo', 5), ('Andra Demo', 5) returning id`);
   for (const child of kids) {
     await q('insert into child_parents (child_id, parent_id) values ($1,$2)', [child.id, parent.id]);
