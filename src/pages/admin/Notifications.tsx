@@ -15,6 +15,8 @@ import { linkStyle, matches } from './admin'
 type Row = Notification & {
   profiles: { full_name: string; phone: string | null; role: Role } | null
   children: { full_name: string } | null
+  /** Doar pentru invitațiile în așteptare: când începe evenimentul, `null` dacă a fost șters (anulat). */
+  eventStart?: string | null
 }
 
 type Tab = 'pending' | 'sent' | 'all'
@@ -44,6 +46,38 @@ const STATUS: Record<NotificationStatus, { tone: 'yellow' | 'green' | 'gray' | '
   esuat: { tone: 'red', label: 'Eșuată' },
 }
 
+/** Invitațiile la evenimente trimit spre `/parinte/evenimente/<id>`; de aici aflăm evenimentul. */
+const EVENT_LINK = /^\/parinte\/evenimente\/([0-9a-f-]{36})$/i
+const eventIdOf = (n: Pick<Row, 'kind' | 'link'>) => n.kind === 'eveniment_nou' ? n.link?.match(EVENT_LINK)?.[1] ?? null : null
+
+/**
+ * O invitație se mai trimite doar cât evenimentul e încă în viitor: după ce a început sau dacă a fost
+ * anulat (șters), mesajul nu mai are rost. Întoarce motivul, sau `null` dacă se poate trimite.
+ */
+function staleEvent(n: Row): string | null {
+  if (n.status !== 'in_asteptare' || n.eventStart === undefined) return null
+  if (n.eventStart === null) return 'Eveniment anulat'
+  return new Date(n.eventStart).getTime() <= Date.now() ? 'Eveniment trecut' : null
+}
+
+/** Adaugă la invitațiile în așteptare data de început a evenimentului (pe bucăți, ca URL-ul să rămână scurt). */
+async function withEventStart(rows: Row[]) {
+  const ids = [...new Set(rows.filter(n => n.status === 'in_asteptare').map(eventIdOf).filter(id => id !== null))]
+  const starts = new Map<string, string>()
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.from('events').select('id, starts_at').in('id', ids.slice(i, i + 100))
+    if (error) return { data: null, error }
+    for (const e of data) starts.set(e.id, e.starts_at)
+  }
+  return {
+    data: rows.map(n => {
+      const id = n.status === 'in_asteptare' ? eventIdOf(n) : null
+      return id ? { ...n, eventStart: starts.get(id) ?? null } : n
+    }),
+    error: null,
+  }
+}
+
 /** Telefonul actual al părintelui; cel copiat în notificare la creare e doar rezervă. */
 const phoneOf = (n: Row) => n.profiles?.phone ?? n.phone
 
@@ -63,13 +97,14 @@ export default function Notifications() {
   const [kind, setKind] = useState('')
   const [search, setSearch] = useState('')
   const [queue, setQueue] = useState<Row[] | null>(null)
-  const list = useQuery(() => {
+  const list = useQuery(async () => {
     let q = supabase.from('notifications').select('*, profiles(full_name, phone, role), children(full_name)')
     if (tab === 'pending') q = q.eq('status', 'in_asteptare')
     if (tab === 'sent') q = q.in('status', ['trimis', 'simulat'])
     // În așteptare: cele mai vechi primele, ca o coadă. În rest: cele mai noi primele.
-    return q.order('created_at', { ascending: tab === 'pending' }).limit(LIMIT)
+    const { data, error } = await q.order('created_at', { ascending: tab === 'pending' }).limit(LIMIT)
       .overrideTypes<Row[], { merge: false }>()
+    return error ? { data: null, error } : withEventStart(data)
   }, [tab])
   const pending = useQuery(async () => {
     const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true })
@@ -80,11 +115,17 @@ export default function Notifications() {
 
   const rows = (list.data ?? []).filter(n => (!kind || n.kind === kind) &&
     matches([n.profiles?.full_name, n.children?.full_name, phoneOf(n), n.message].join(' '), search))
-  const sendable = rows.filter(n => n.status === 'in_asteptare' && phoneOf(n))
+  const sendable = rows.filter(n => n.status === 'in_asteptare' && phoneOf(n) && !staleEvent(n))
 
   const setStatus = async (n: Row, status: NotificationStatus) => {
     const { error } = status === 'trimis' ? await markSent(n.id)
       : await supabase.from('notifications').update({ status, sent_at: null }).eq('id', n.id)
+    if (error) toast.error(dbErrorRo(error))
+    void refresh()
+  }
+
+  const remove = async (n: Row) => {
+    const { error } = await supabase.from('notifications').delete().eq('id', n.id).eq('status', 'in_asteptare')
     if (error) toast.error(dbErrorRo(error))
     void refresh()
   }
@@ -121,7 +162,8 @@ export default function Notifications() {
               description={tab === 'pending' && !search && !kind
                 ? 'Absențele, feedbackul, evenimentele, fișele și abonamentele pe terminate apar aici automat.' : undefined} />
           : <ul className="divide-y divide-slate-100 border-t border-slate-100">
-              {rows.map(n => <NotificationItem key={n.id} n={n} onStatus={s => void setStatus(n, s)} />)}
+              {rows.map(n => <NotificationItem key={n.id} n={n} onStatus={s => void setStatus(n, s)}
+                onRemove={() => void remove(n)} />)}
             </ul>}
         {list.data?.length === LIMIT &&
           <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Sunt afișate doar ultimele {LIMIT}.</p>}
@@ -131,9 +173,12 @@ export default function Notifications() {
   )
 }
 
-function NotificationItem({ n, onStatus }: { n: Row; onStatus: (s: NotificationStatus) => void }) {
+function NotificationItem({ n, onStatus, onRemove }: {
+  n: Row; onStatus: (s: NotificationStatus) => void; onRemove: () => void
+}) {
   const phone = phoneOf(n)
   const status = STATUS[n.status]
+  const stale = staleEvent(n)
   return (
     <li className="space-y-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -155,10 +200,15 @@ function NotificationItem({ n, onStatus }: { n: Row; onStatus: (s: NotificationS
         <div className="flex flex-wrap gap-1">
           <Badge tone="blue">{KIND_LABEL[n.kind]}</Badge>
           <Badge tone={status.tone}>{status.label}</Badge>
+          {stale && <Badge tone="gray">{stale}</Badge>}
         </div>
       </div>
       <Bubble n={n} />
-      <div className="flex flex-wrap items-center gap-2">
+      {stale ? <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm text-slate-500">Invitația nu se mai trimite: evenimentul {stale === 'Eveniment anulat'
+          ? 'a fost anulat' : 'a început deja'}.</p>
+        <Button size="sm" variant="ghost" onClick={onRemove}>Șterge</Button>
+      </div> : <div className="flex flex-wrap items-center gap-2">
         {phone && <WhatsAppButton phone={phone} n={n} secondary={n.status !== 'in_asteptare'}
           onOpen={() => n.status === 'in_asteptare' && onStatus('trimis')} />}
         {!phone && n.child_id && <Link className={linkStyle + ' text-sm'} to={'/admin/elevi/' + n.child_id}>
@@ -166,7 +216,7 @@ function NotificationItem({ n, onStatus }: { n: Row; onStatus: (s: NotificationS
         {n.status === 'in_asteptare'
           ? <Button size="sm" variant="ghost" onClick={() => onStatus('trimis')}>Marchează trimisă</Button>
           : <Button size="sm" variant="ghost" onClick={() => onStatus('in_asteptare')}>Mută înapoi la „De trimis”</Button>}
-      </div>
+      </div>}
     </li>
   )
 }
