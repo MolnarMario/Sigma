@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
-import { Badge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Table } from '../../components/ui'
+import { AttendanceBadge, Button, Card, EmptyState, ErrorBox, Loading, PageHeader, Table } from '../../components/ui'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
@@ -74,8 +74,7 @@ function ChildRecord({ id }: { id: string }) {
               { key: 'date', header: 'Data', render: a => date(a.sessions.held_on) },
               { key: 'group', header: 'Grupă', render: a => a.sessions.groups.name },
               { key: 'topic', header: 'Temă', render: a => a.sessions.topic ?? '—' },
-              { key: 'status', header: 'Prezență', render: a => a.status === 'prezent'
-                ? <Badge tone="green">Prezent</Badge> : <Badge tone="red">Absent</Badge> },
+              { key: 'status', header: 'Prezență', render: a => <AttendanceBadge mark={a} /> },
             ]} />
         </Card>
         <Card title="Feedback" padded={false}>

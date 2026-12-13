@@ -2,9 +2,10 @@ import { dbErrorRo } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { Attendance, Session, SubmissionView, SubscriptionStatus, SubscriptionView } from '../../lib/types'
 import { downloadXlsx, type Sheet } from '../../lib/xlsx'
+import { markLabel } from '../../lib/attendance'
 import { today } from '../admin/admin'
 
-type Mark = Pick<Attendance, 'status'> & { sessions: Pick<Session, 'held_on' | 'topic'> & { groups: { name: string } | null } | null }
+type Mark = Pick<Attendance, 'status' | 'subscription_id'> & { sessions: Pick<Session, 'held_on' | 'topic'> & { groups: { name: string } | null } | null }
 
 const STATUS: Record<SubscriptionStatus, string> = {
   activ: 'Activ', expira_curand: 'Expiră curând', expirat: 'Expirat', viitor: 'Începe curând',
@@ -13,7 +14,7 @@ const STATUS: Record<SubscriptionStatus, string> = {
 /** Situația unui copil pe trei foi: prezențe, scorurile la fișe și plățile abonamentelor. */
 export async function childSheets(childId: string): Promise<Sheet[]> {
   const [marks, sheets, subscriptions] = await Promise.all([
-    supabase.from('attendance').select('status, sessions(held_on, topic, groups(name))').eq('child_id', childId)
+    supabase.from('attendance').select('status, subscription_id, sessions(held_on, topic, groups(name))').eq('child_id', childId)
       .overrideTypes<Mark[], { merge: false }>(),
     supabase.from('v_submissions').select('*').eq('child_id', childId).order('due_at', { ascending: false })
       .overrideTypes<SubmissionView[], { merge: false }>(),
@@ -30,7 +31,7 @@ export async function childSheets(childId: string): Promise<Sheet[]> {
         // cele mai recente ședințe primele (data vine din tabelul legat, deci sortăm aici)
         .toSorted((a, b) => (b.sessions?.held_on ?? '').localeCompare(a.sessions?.held_on ?? ''))
         .map(m => [m.sessions && { date: m.sessions.held_on }, m.sessions?.groups?.name, m.sessions?.topic,
-          m.status === 'prezent' ? 'Prezent' : 'Absent']),
+          markLabel(m)]),
     },
     {
       name: 'Scoruri fișe',

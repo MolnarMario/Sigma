@@ -83,7 +83,10 @@ prin trigger-ul `handle_new_auth_user`; nimeni nu își poate alege singur rolul
 `{session_id, child_id, status}` și atât. Baza de date:
 - la „prezent” consumă o ședință (abonamentul specific grupei are prioritate, apoi cel mai vechi);
 - la „prezent → absent” sau la ștergere restituie ședința;
-- când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel.
+- când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel;
+- fără nicio ședință disponibilă, copilul tot poate fi trecut prezent: prezența rămâne **restantă**
+  (`subscription_id` gol), părinții primesc o notificare `prezenta_restanta`, iar următorul abonament
+  adăugat stinge automat restanțele, cele mai vechi primele (migrația `prezenta_restanta`).
 
 **Fișele se rezolvă fără cont.** La atribuire, fiecare elev primește un link unic `/fisa/<token>`, trimis
 părintelui. Profesorul alege o singură trimitere (implicit) sau completări multiple. La fiecare

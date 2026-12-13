@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { Badge, Card, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
+import { AttendanceBadge, Badge, Card, EmptyState, ErrorBox, Loading, PageHeader } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
@@ -102,12 +102,12 @@ function GroupScores({ groupId }: { groupId: string }) {
 }
 
 type Lesson = Pick<Session, 'id' | 'held_on' | 'topic'> & {
-  attendance: { child_id: string; status: AttendanceStatus; children: Pick<Child, 'full_name'> | null }[]
+  attendance: { child_id: string; status: AttendanceStatus; subscription_id: string | null; children: Pick<Child, 'full_name'> | null }[]
 }
 
 function History({ groupId }: { groupId: string }) {
   const lessons = useQuery(() => supabase.from('sessions')
-    .select('id, held_on, topic, attendance(child_id, status, children(full_name))')
+    .select('id, held_on, topic, attendance(child_id, status, subscription_id, children(full_name))')
     .eq('group_id', groupId).order('held_on', { ascending: false }).overrideTypes<Lesson[], { merge: false }>(), [groupId])
   if (lessons.error) return <ErrorBox message={lessons.error} onRetry={lessons.refetch} />
   if (!lessons.data) return <Loading />
@@ -127,7 +127,7 @@ function History({ groupId }: { groupId: string }) {
         {lesson.attendance.map(row =>
           <div key={row.child_id} className="flex justify-between gap-3 border-t border-slate-100 px-4 py-3 text-sm">
             {row.children?.full_name ?? 'Copil indisponibil'}
-            <Badge tone={row.status === 'prezent' ? 'green' : 'red'}>{row.status === 'prezent' ? 'Prezent' : 'Absent'}</Badge>
+            <AttendanceBadge mark={row} />
           </div>)}
       </details>
     })}
