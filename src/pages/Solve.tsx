@@ -8,6 +8,7 @@ import { supabase } from '../lib/supabase'
 import type { FisaCheckResult, FisaItem, GivenAnswer } from '../lib/types'
 
 import MathField from '../components/MathField'
+import MathKeyboard from '../components/MathKeyboard'
 
 type Answer = GivenAnswer
 type Item = FisaItem
@@ -48,6 +49,7 @@ function Session({ token }: { token: string }) {
         }}>Reia fișa</Button>
       </div>}
     </Card> : <>
+      <MathKeyboard />
       {data.description && <Tex>{data.description}</Tex>}
       <p>{data.can_retry ? (canRepeat ? 'Poți relua fișa după trimitere.' : 'Aceasta este ultima completare permisă.') + ' Vei vedea scorul final, fără soluții.' : 'Poți trimite fișa o singură dată.'}</p>
       <p>{done} din {data.items.length} rezolvate · Ai două încercări pe exercițiu. A doua valorează jumătate din punctaj.</p>
