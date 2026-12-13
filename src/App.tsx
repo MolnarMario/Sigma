@@ -3,6 +3,7 @@ import { Link, Outlet, Route, Routes } from 'react-router-dom'
 import { FullScreenLoading, RequireRole } from './components/RequireRole'
 import { ROLE_HOME, useAuth } from './lib/auth'
 import Login from './pages/Login'
+import MathKeyboard from './components/MathKeyboard'
 import Placeholder from './pages/Placeholder'
 
 // fiecare zonă se descarcă doar când e deschisă (un părinte nu încarcă tot modulul admin)
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="*" element={<Placeholder title="Pagina nu există" />} />
         </Route>
       </Routes>
+      <MathKeyboard />
     </Suspense>
   )
 }

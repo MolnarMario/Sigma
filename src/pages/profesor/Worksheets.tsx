@@ -1,5 +1,4 @@
 import { previewAnswer } from '../../components/mathInput'
-import MathKeyboard from '../../components/MathKeyboard'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Tex } from '../../components/Tex'
@@ -8,6 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { useMutation, useQuery } from '../../lib/query'
 import { supabase } from '../../lib/supabase'
 import type { ItemVariant, SubmissionView, Worksheet, WorksheetItem } from '../../lib/types'
+import { AttemptHistory } from '../../components/AttemptHistory'
 import { gradeOptions, grades, linkStyle } from '../admin/admin'
 import { kinds } from './kinds'
 import ItemEditor from './ItemEditor'
@@ -154,7 +154,6 @@ function Detail({ id, teacher }: { id: string; teacher: string }) {
       </form>
       {update.error && <ErrorBox message={update.error} />}
     </Card>}
-    {own && <MathKeyboard />}
     {sheet.data.description && <Tex>{sheet.data.description}</Tex>}
     {own && <p className="text-sm text-slate-500">Modificările se aplică și fișelor deja atribuite. Evită să modifici exercițiile după ce elevii au început rezolvarea.</p>}
     {items.error && <ErrorBox message={items.error} onRetry={items.refetch} />}
@@ -223,7 +222,7 @@ function Assignments({ id, teacher, disabled, templated }: { id: string; teacher
         setSent(false)
         const assignmentForm = e.currentTarget
         const form = new FormData(assignmentForm)
-        const res = await assign.mutate(String(form.get('target')), String(form.get('due')), form.get('same') === 'on', form.get('retry') === 'on')
+        const res = await assign.mutate(String(form.get('target')), String(form.get('due')), form.get('same') === 'on', form.get('retry') === 'multiple')
         if (!res.error) {
           assignmentForm.reset()
           setSent(true)
@@ -237,12 +236,15 @@ function Assignments({ id, teacher, disabled, templated }: { id: string; teacher
           <optgroup label="Elevi">{students.data?.map(s => <option key={s.id} value={'child_id:' + s.id}>{s.full_name}</option>)}</optgroup>
         </Select>
         <Input label="Termen (opțional)" name="due" type="datetime-local" />
-        <Button type="submit" disabled={disabled} loading={assign.loading}>Atribuie</Button>
+        <Select name="retry" label="Completări permise" defaultValue="once">
+          <option value="once">O singură dată</option>
+          <option value="multiple">De mai multe ori</option>
+        </Select>
         <div className="grid gap-2 sm:col-span-3">
           {templated && <label className="flex items-center gap-2"><input type="checkbox" name="same" />
             Toți elevii primesc aceleași valori (altfel, fiecare elev primește alte numere)</label>}
-          <label className="flex items-center gap-2"><input type="checkbox" name="retry" defaultChecked={templated} />
-            Elevul poate relua fișa după ce o trimite{templated ? ', cu alte valori' : ''} (antrenament)</label>
+          <p className="text-sm text-slate-600">La completări multiple, profesorul și părintele văd istoricul scorurilor. Elevul vede doar scorul final, fără soluții sau indicii.</p>
+          <Button className="justify-self-end" type="submit" disabled={disabled} loading={assign.loading}>Atribuie</Button>
         </div>
       </form>
       {sent && <p role="status" className="mt-3 text-emerald-700">Fișa a fost atribuită.</p>}
@@ -263,7 +265,7 @@ function Assignments({ id, teacher, disabled, templated }: { id: string; teacher
             <td>{s.group_id ? groups.data?.find(g => g.id === s.group_id)?.name ?? '—' : 'Individual'}</td>
             <td>{s.due_at ? new Date(s.due_at).toLocaleString('ro-RO') : '—'}</td>
             <td>{s.submitted_at ? s.score + ' / ' + s.max_score : s.started_at ? 'În lucru' : 'Netrimisă'}
-              {s.attempts > 1 && <span className="text-slate-500"> · {s.attempts} încercări</span>}</td>
+              <AttemptHistory sheet={s} /></td>
           </tr>)}</tbody>
         </table>
       </div>

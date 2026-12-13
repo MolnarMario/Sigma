@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { AttemptHistory } from '../../components/AttemptHistory'
 import { Badge } from '../../components/ui'
 import type { SubmissionView } from '../../lib/types'
 import { linkStyle } from '../admin/admin'
@@ -23,6 +24,7 @@ export function SheetResults({ rows }: { rows: SubmissionView[] }) {
         {s.due_at && <span className="text-xs text-slate-500">termen {new Date(s.due_at).toLocaleDateString('ro-RO')}</span>}
         <Badge tone={s.submitted_at ? scoreTone(s.percent == null ? null : Number(s.percent)) : 'gray'}>{scoreText(s)}</Badge>
       </span>
+      <AttemptHistory sheet={s} />
     </li>)}
   </ul>
 }

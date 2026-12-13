@@ -1,7 +1,16 @@
 // node --experimental-strip-types --test tests/mathInput.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { incompleteFormula, numericValue, previewAnswer } from '../src/components/mathInput.ts'
+import { incompleteFormula, numericValue, plainKey, previewAnswer } from '../src/components/mathInput.ts'
+import { compile } from '../src/lib/template.ts'
+
+test('tastele din formula răspunsului produc o expresie calculabilă', () => {
+  const formula = ['a', '×', '3', '−', '4', 'a/b', '2', 'xⁿ', '2'].map(k => plainKey(k, false)).join('')
+  assert.equal(formula, 'a×3−4/2^2')
+  assert.equal(compile(formula, new Set(['a']))({ a: 5 }), 14)
+  assert.equal(plainKey('−', true), '-')
+  assert.equal(plainKey(',', true), '.')
+})
 
 test('detectează fracții incomplete cu grupuri imbricate', () => {
   for (const value of ['\\frac{x^{2}}{}', '\\frac{\\sqrt{4}}{ }', '\\frac{1}{\\frac{2}{}}', '\\dfrac{1}{']) {

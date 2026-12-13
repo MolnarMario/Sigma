@@ -544,22 +544,50 @@ const [anaPractice] = await q(`select s.token from submissions s where s.assignm
 await as(null, async () => {
   const token = anaPractice.token;
   check('nu se reia o fișă netrimisă', await fails(() => q(`select fisa_retry($1)`, [token])));
+  const wrongAttempt = async () => (await q(`select fisa_check($1, $2, '{"value":"999"}') r`, [token, templId]))[0].r;
+  const wrong = await wrongAttempt();
+  check('antrenament: prima încercare nu dezvăluie indicii sau cheia', !wrong.done && !wrong.hint && !wrong.solution && !wrong.correct_answer);
+  for (const result of [await wrongAttempt(), await wrongAttempt()]) {
+    check('antrenament: verificarea repetată întoarce doar starea', result.done && Object.keys(result).sort().join() === 'attempts,done');
+  }
   await q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"20"}')`, [token]);
+  const hidden = async () => {
+    const sheet = (await q('select fisa_get($1) f', [token]))[0].f;
+    return sheet.items.every(i => !i.hint && !i.solution && !i.correct_answer &&
+      (!i.state || Object.keys(i.state).sort().join() === 'attempts,done'));
+  };
+  check('antrenament: reîncărcarea ascunde și răspunsurile corecte', await hidden());
   const first = (await q(`select fisa_submit($1) r`, [token]))[0].r;
+  check('antrenament: după trimitere soluțiile rămân ascunse', await hidden());
   const retry = (await q(`select fisa_retry($1) r`, [token]))[0].r;
   const f = (await q(`select fisa_get($1) f`, [token]))[0].f;
   check('reluarea golește progresul și numără încercarea', retry.attempt === 2 && f.attempt === 2 && f.submitted_at === null
     && f.items.every((i) => i.state === null), JSON.stringify(retry));
   check('după reluare se poate răspunde din nou', !(await fails(() =>
-    q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"20"}')`, [token]))));
+    q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"0"}')`, [token]))));
   globalThis.firstScore = Number(first.score);
 });
 await as('prof.ionescu@sigma.demo', async () => {
-  const [row] = await q(`select v.score, v.attempts, s.history from v_submissions v join submissions s using (id)
+  const [row] = await q(`select v.score, v.attempts, v.attempt_log, v.retry_in_progress, s.history from v_submissions v join submissions s using (id)
     where v.assignment_id=$1 and v.child_id='20000000-0000-0000-0000-000000000001'`, [practice]);
   check('profesorul vede scorul încercării trimise și istoricul', Number(row.score) === globalThis.firstScore
-    && row.attempts === 1 && row.history.length === 1, JSON.stringify(row));
+    && row.attempts === 1 && row.history.length === 1 && row.attempt_log.length === 1 && row.retry_in_progress, JSON.stringify(row));
 });
+
+await as(null, async () => {
+  await q(`select fisa_check($1, '61000000-0000-0000-0000-000000000005', '{"value":"0"}')`, [anaPractice.token]);
+  await q('select fisa_submit($1)', [anaPractice.token]);
+  await q('select fisa_submit($1)', [anaPractice.token]);
+});
+for (const user of ['prof.ionescu@sigma.demo', 'parinte.popescu@sigma.demo']) {
+  await as(user, async () => {
+    const [row] = await q('select * from v_submissions where assignment_id=$1 and child_id=$2', [practice, ana]);
+    check(user + ' vede ambele trimiteri în ordine, fără duplicate', row.allow_retry && !row.retry_in_progress
+      && row.attempts === 2 && Number(row.score) === 0 && row.attempt_log.length === 2
+      && row.attempt_log[0].score === globalThis.firstScore && globalThis.firstScore > 0
+      && row.attempt_log[1].score === 0 && row.attempt_log.every(a => a.submitted_at && a.max_score > 0));
+  });
+}
 
 // Biblioteca: subcapitol și duplicare
 await as('prof.marin@sigma.demo', async () => {

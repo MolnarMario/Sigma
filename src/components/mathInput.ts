@@ -23,17 +23,37 @@ function replace(input: Field, start: number, end: number, text: string, cursor:
 
 // Operate on the native selection so physical and on-screen keys share one caret.
 export function insertMathKey(input: Field, key: string) {
+  const math = !!input.dataset.mathInput
+  const arrow = key === '←' || key === '→'
+  if (!math && !arrow) {
+    const number = input.type === 'number'
+    const text = plainKey(key, number)
+    if (input.hasAttribute('data-expression') && key === '√') {
+      const start = input.selectionStart!
+      const selected = input.value.slice(start, input.selectionEnd!)
+      const root = 'sqrt(' + selected + ')'
+      replace(input, start, input.selectionEnd!, root, start + root.length - (selected ? 0 : 1))
+      return
+    }
+    // Native editing preserves undo and handles number/email fields without selection APIs.
+    if (key === '⌫' ? document.execCommand('delete') : document.execCommand('insertText', false, text)) return
+    if (input.selectionStart == null) return
+    if (key !== '⌫') {
+      return replace(input, input.selectionStart, input.selectionEnd!, text, input.selectionStart + text.length)
+    }
+  }
+  if (input.selectionStart == null) return
   const value = input.value
   let start = input.selectionStart!
   const end = input.selectionEnd!
-  const formula = formulaAt(value, start)
-  if (key === '←' || key === '→') {
+  const formula = math ? formulaAt(value, start) : undefined
+  if (arrow) {
     const left = key === '←'
     let pos = left ? start : end
     if (start === end) {
       // Jump between the numerator and denominator, or out of a template.
-      if (left) pos -= value.slice(0, pos).endsWith('}{') ? 2 : 1
-      else pos += value.startsWith('}{', pos) ? 2 : 1
+      if (left) pos -= math && value.slice(0, pos).endsWith('}{') ? 2 : 1
+      else pos += math && value.startsWith('}{', pos) ? 2 : 1
     }
     pos = Math.max(0, Math.min(pos, value.length))
     input.setSelectionRange(pos, pos)
@@ -67,6 +87,14 @@ export function insertMathKey(input: Field, key: string) {
     back = 1
   }
   replace(input, start, end, wrap + text + wrap, start + wrap.length + text.length - back)
+}
+
+export function plainKey(key: string, number: boolean) {
+  if (key === 'a/b') return '/'
+  if (key === 'xⁿ') return '^'
+  if (number && key === '−') return '-'
+  if (number && key === ',') return '.'
+  return key
 }
 
 export function incompleteFormula(value: string) {
