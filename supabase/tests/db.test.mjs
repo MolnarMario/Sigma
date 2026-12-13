@@ -157,6 +157,55 @@ await as('prof.ionescu@sigma.demo', async () => {
 });
 check('O notificare pentru fiecare absență, fără duplicate', await absences() === beforeAbsences + 2);
 
+// ── Prezență restantă („pe datorie”): Luca are pachetul epuizat (4/4) ──
+const groupVI = '30000000-0000-0000-0000-000000000002';
+const david = '20000000-0000-0000-0000-000000000004';
+const luca = '20000000-0000-0000-0000-000000000005';
+const debtNotices = async () => q("select recipient_id, message from notifications where kind='prezenta_restanta' and child_id=$1", [luca]);
+const lucaMark = async (session) => (await q('select status, subscription_id from attendance where session_id=$1 and child_id=$2', [session, luca]))[0];
+const saveVI = (rows) => q("select save_attendance($1, (now() at time zone 'Europe/Bucharest')::date, 'Ecuații', $2) as id",
+  [groupVI, JSON.stringify(rows)]);
+const lucaDebt = async () => (await q('select * from teacher_balances($1)', [groupVI])).find(row => row.child_id === luca).debt;
+const debtSession = await as('prof.marin@sigma.demo', async () => {
+  const [{ id }] = await saveVI({ [david]: 'prezent', [luca]: 'prezent' });
+  check('Copilul fără ședințe poate fi trecut prezent', (await lucaMark(id)).status === 'prezent');
+  check('Prezența restantă nu are abonament', (await lucaMark(id)).subscription_id === null);
+  check('Profesorul vede o ședință restantă în sold', await lucaDebt() === 1);
+  await saveVI({ [david]: 'prezent', [luca]: 'prezent' });
+  return id;
+});
+const notices = await debtNotices();
+check('Părintele primește o notificare de prezență restantă', notices.length === 1
+  && notices[0].recipient_id === '10000000-0000-0000-0000-000000000014', JSON.stringify(notices));
+check('Mesajul anunță ședința neachitată', /Luca Georgescu a participat la ședința din .* nu a fost achitată/.test(notices[0]?.message ?? ''),
+  notices[0]?.message);
+await as('prof.marin@sigma.demo', () => saveVI({ [david]: 'prezent', [luca]: 'absent' }));
+check('Restanța anulată prin absență nu consumă nimic', (await lucaMark(debtSession)).subscription_id === null
+  && (await q("select sessions_used from subscriptions where child_id=$1", [luca]))[0].sessions_used === 4);
+await as('prof.marin@sigma.demo', () => saveVI({ [david]: 'prezent', [luca]: 'prezent' }));
+check('O nouă trecere pe prezent notifică din nou', (await debtNotices()).length === 2);
+check('Dashboard-ul numără ședința restantă', (await q('select uncovered_attendance::int n from v_admin_dashboard'))[0].n === 1);
+
+const [newPack] = await q(`insert into subscriptions (child_id, kind, sessions_total, start_date, price)
+  values ($1, 'sedinte', 8, current_date + 1, 300) returning id`, [luca]);
+check('Noul pachet stinge restanța', (await lucaMark(debtSession)).subscription_id === newPack.id);
+check('Restanța se scade din noul pachet (1/8)', (await q('select sessions_used from subscriptions where id=$1', [newPack.id]))[0].sessions_used === 1);
+check('Fără restanțe după plată', await as('prof.marin@sigma.demo', lucaDebt) === 0);
+check('Stingerea nu trimite altă notificare', (await debtNotices()).length === 2);
+await as('prof.marin@sigma.demo', () => saveVI({ [david]: 'prezent', [luca]: 'absent' }));
+check('Absența după stingere restituie ședința în noul pachet', (await q('select sessions_used from subscriptions where id=$1', [newPack.id]))[0].sessions_used === 0);
+await as('prof.marin@sigma.demo', () => saveVI({ [david]: 'prezent', [luca]: 'prezent' }));
+check('Prezența nouă rămâne restantă până începe pachetul', (await lucaMark(debtSession)).subscription_id === null);
+await q('update subscriptions set start_date = current_date where id=$1', [newPack.id]);
+check('Mutarea începutului pachetului stinge restanța', (await lucaMark(debtSession)).subscription_id === newPack.id);
+await q('delete from subscriptions where id=$1', [newPack.id]);
+check('Ștergerea abonamentului lasă prezența ca restantă', (await lucaMark(debtSession))?.subscription_id === null);
+const [period] = await q(`insert into subscriptions (child_id, kind, start_date, end_date, price)
+  values ($1, 'perioada', current_date + 1, current_date + 30, 300) returning id`, [luca]);
+check('Abonamentul pe perioadă nu acoperă restanțe dinainte', (await lucaMark(debtSession)).subscription_id === null);
+await q('delete from subscriptions where id=$1', [period.id]);
+await q('delete from sessions where id=$1', [debtSession]);
+
 // ── Redeschiderea și corectarea aceluiași feedback ──
 const feedbackId = await as('prof.ionescu@sigma.demo', async () => {
   const [original] = await q(`select id from feedback where child_id=$1 and group_id=$2 and author_id=me()

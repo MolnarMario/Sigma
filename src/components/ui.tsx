@@ -9,7 +9,8 @@ import {
   type SelectHTMLAttributes,
   type ComponentPropsWithRef,
 } from 'react'
-import type { SubscriptionStatus } from '../lib/types'
+import { isOwed } from '../lib/attendance'
+import type { Attendance, SubscriptionStatus } from '../lib/types'
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -94,11 +95,13 @@ export function StatCard({
   value,
   hint,
   tone = 'default',
+  className,
 }: {
   label: string
   value: ReactNode
   hint?: ReactNode
   tone?: 'default' | 'warning' | 'danger' | 'success'
+  className?: string
 }) {
   const color = {
     default: 'text-slate-900',
@@ -107,7 +110,7 @@ export function StatCard({
     success: 'text-emerald-600',
   }[tone]
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className={cx('rounded-2xl border border-slate-200 bg-white p-4 shadow-sm', className)}>
       <p className="text-sm text-slate-500">{label}</p>
       <p className={cx('mt-1 text-3xl font-bold tabular-nums', color)}>{value}</p>
       {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
@@ -288,6 +291,13 @@ export function SubscriptionBadge({ status, paid }: { status: SubscriptionStatus
       {paid === false && <Badge tone="red">Neachitat</Badge>}
     </span>
   )
+}
+
+/** Prezent, prezent cu plată restantă sau absent. */
+export function AttendanceBadge({ mark }: { mark: Pick<Attendance, 'status' | 'subscription_id'> }) {
+  if (mark.status === 'absent') return <Badge tone="red">Absent</Badge>
+  if (isOwed(mark)) return <Badge tone="yellow">Prezent · ședință restantă</Badge>
+  return <Badge tone="green">Prezent</Badge>
 }
 
 // ── Stări: încărcare, gol, eroare ───────────────────────────────────
