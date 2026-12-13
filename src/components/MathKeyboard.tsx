@@ -26,25 +26,42 @@ function place(panel: HTMLElement, { x, y }: Point) {
   panel.style.top = Math.max(top, Math.min(y, top + height - panel.offsetHeight - 16)) + 'px'
 }
 
+function activeField() {
+  const field = document.activeElement
+  if (field instanceof HTMLTextAreaElement || (field instanceof HTMLInputElement &&
+      ['text', 'search', 'tel', 'url', 'email', 'number', 'password'].includes(field.type))) {
+    if (!field.readOnly && !field.matches(':disabled')) return field
+  }
+}
+
 export default function MathKeyboard() {
   const [open, setOpen] = useState(false)
   const [extra, setExtra] = useState(false)
-  const [active, setActive] = useState(false)
+  const [active, setActive] = useState(activeField)
+  const [host, setHost] = useState<HTMLElement>(document.body)
   const panel = useRef<HTMLDivElement>(null)
   const drag = useRef<Point | null>(null)
 
   useEffect(() => {
-    if (!open) return
-    const sync = () => setActive(!!document.activeElement?.matches('[data-math-input]:enabled'))
+    const sync = () => {
+      setActive(activeField())
+      // Native modal dialogs make everything outside them inert.
+      setHost(document.activeElement?.closest<HTMLDialogElement>('dialog[open]') ?? document.body)
+    }
     const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.isComposing) setOpen(false)
+      if (open && e.key === 'Escape' && !e.isComposing) {
+        e.preventDefault()
+        setOpen(false)
+      }
     }
     sync()
     document.addEventListener('focusin', sync)
+    document.addEventListener('close', sync, true)
     document.addEventListener('focusout', sync)
     document.addEventListener('keydown', escape)
     return () => {
       document.removeEventListener('focusin', sync)
+      document.removeEventListener('close', sync, true)
       document.removeEventListener('focusout', sync)
       document.removeEventListener('keydown', escape)
     }
@@ -59,8 +76,8 @@ export default function MathKeyboard() {
     }
     fit()
     const reveal = () => {
-      const input = document.activeElement
-      if (!input?.matches('[data-math-input]')) return
+      const input = activeField()
+      if (!input || input.closest('dialog')) return
       const rect = input.getBoundingClientRect()
       const keyboard = box.getBoundingClientRect()
       if (rect.left >= keyboard.right || rect.right <= keyboard.left ||
@@ -83,19 +100,18 @@ export default function MathKeyboard() {
       visualViewport?.removeEventListener('resize', fit)
       visualViewport?.removeEventListener('scroll', fit)
     }
-  }, [open])
+  }, [open, host])
 
   function press(key: string) {
-    const input = document.activeElement
-    if ((input instanceof HTMLTextAreaElement || input instanceof HTMLInputElement) &&
-        input.matches('[data-math-input]:enabled') && !input.readOnly) insertMathKey(input, key)
+    const input = activeField()
+    if (input) insertMathKey(input, key)
   }
 
   if (!open) return createPortal(
     <Button className="fixed right-4 bottom-4 z-40 shadow-lg" aria-haspopup="dialog"
       onPointerDown={e => e.preventDefault()} onClick={() => setOpen(true)}>
       ∑ Tastatură matematică
-    </Button>, document.body)
+    </Button>, host)
 
   return createPortal(<div data-math-panel ref={panel} role="dialog" aria-label="Tastatură matematică"
     className="fixed z-50 overflow-auto rounded-2xl border border-brand-100 bg-brand-50 px-2 pb-2 shadow-xl"
@@ -121,11 +137,13 @@ export default function MathKeyboard() {
       <Button size="sm" variant="ghost" aria-label="Închide tastatura" onClick={() => setOpen(false)}>✕</Button>
     </div>
     <p className="px-2 text-xs text-brand-700" role="status">
-      {active ? 'Enter · gata / Shift+Enter · rând nou' : 'Selectează un câmp pentru a scrie.'}
+      {active ? 'Scrie cu tastatura fizică sau cu tastele de mai jos.' : 'Selectează un câmp pentru a scrie.'}
     </p>
     <div className="my-2 grid grid-cols-6 gap-1" role="group" aria-label="Taste matematice">
       {(extra ? symbols.concat(keys.slice(-6)) : keys).map(key =>
-        <button key={key} type="button" disabled={!active} onClick={() => press(key)}
+        <button key={key} type="button" disabled={!active ||
+          (active.type === 'number' && !/^[0-9,−⌫]$/.test(key)) ||
+          (active.type === 'email' && (key === '←' || key === '→'))} onClick={() => press(key)}
           className="h-10 disabled:opacity-60 rounded-lg bg-white text-lg font-medium text-brand-700 shadow-sm hover:bg-brand-100 focus-visible:outline-brand-500 active:bg-brand-600 active:text-white">
           {key}
         </button>)}
@@ -133,5 +151,5 @@ export default function MathKeyboard() {
     <Button size="sm" variant="ghost" aria-pressed={extra} onClick={() => setExtra(!extra)}>
       {extra ? '123 · Numere' : 'π ≤ · Litere și simboluri'}
     </Button>
-  </div>, document.body)
+  </div>, host)
 }

@@ -38,15 +38,15 @@ function TemplateFields({ template, change }: { template: Template; change: (t: 
     </div>)}
     {template.vars.length < 10 && <Button size="sm" variant="secondary" className="justify-self-start"
       onClick={() => change({ ...template, vars: [...template.vars, blankVar(free)] })}>+ Variabilă</Button>}
-    <Textarea rows={2} label="Valori calculate (opțional) · una pe rând" placeholder="c = a*x + b" value={template.derived}
+    <Textarea data-expression rows={2} label="Valori calculate (opțional) · una pe rând" placeholder="c = a*x + b" value={template.derived}
       onChange={e => change({ ...template, derived: e.target.value })}
       hint="Utile când vrei un rezultat „frumos”: alegi soluția x și calculezi c din ea." />
-    <Textarea rows={2} label="Condiții (opțional) · una pe rând" placeholder="a >= b" value={template.conditions}
+    <Textarea data-expression rows={2} label="Condiții (opțional) · una pe rând" placeholder="a >= b" value={template.conditions}
       onChange={e => change({ ...template, conditions: e.target.value })}
       hint="Ex.: a >= b · a != 0 · a % b = 0 (a se împarte exact la b) · prim(p). Merg și „și”, „sau”." />
-    <Input label="Răspunsul corect (formulă)" required placeholder="a - b" value={template.answer}
+    <Input data-expression label="Răspunsul corect (formulă)" required placeholder="a - b" value={template.answer}
       onChange={e => change({ ...template, answer: e.target.value })}
-      hint="Operații: + − * / ^ și funcțiile abs, min, max, round, sqrt, cmmdc, cmmmc." />
+      hint="Operații: + − × ÷ * / ^ și funcțiile abs, min, max, round, sqrt, cmmdc, cmmmc." />
   </div>
 }
 

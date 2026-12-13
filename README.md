@@ -86,9 +86,13 @@ prin trigger-ul `handle_new_auth_user`; nimeni nu își poate alege singur rolul
 - când rămân 2, 1 sau 0 ședințe trimite notificare părinților; la absență, la fel.
 
 **Fișele se rezolvă fără cont.** La atribuire, fiecare elev primește un link unic `/fisa/<token>`, trimis
-părintelui. Elevul folosește 3 funcții RPC (`fisa_get`, `fisa_check`, `fisa_submit`), iar **cheile de
-răspuns nu ajung niciodată în browser**. Punctaj: corect din prima = 100%, corect după indiciu = 50%,
-după a doua greșeală se arată soluția.
+părintelui. Profesorul alege o singură trimitere (implicit) sau completări multiple. La fiecare
+exercițiu, primul răspuns corect valorează 100%, iar un răspuns corect la a doua încercare valorează 50%.
+La o singură trimitere, elevul poate vedea indiciul și apoi soluția. Pentru completări multiple,
+`fisa_get` și `fisa_check` ascund indiciile, soluțiile, cheile și punctajele pe exercițiu.
+`fisa_submit` afișează scorul total. Elevul poate relua fișa prin `fisa_retry` de cel mult 50 de ori.
+Profesorul și părintele văd fiecare trimitere în `v_submissions.attempt_log` după aplicarea
+migrației `20261212000061_istoric_fise.sql`.
 
 **Notificările merg printr-un outbox.** Triggerele scriu în `notifications`. Aplicația le afișează și le
 „trimite” cu un link `wa.me` (vezi `src/lib/whatsapp.ts`). Trecerea la WhatsApp Cloud API ar schimba doar
