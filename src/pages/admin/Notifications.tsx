@@ -34,6 +34,7 @@ const KIND_LABEL: Record<NotificationKind, string> = {
   rezultat_fisa: 'Rezultat fișă',
   absenta: 'Absență',
   feedback_nou: 'Feedback',
+  prezenta_restanta: 'Prezență restantă',
 }
 
 const STATUS: Record<NotificationStatus, { tone: 'yellow' | 'green' | 'gray' | 'red'; label: string }> = {

@@ -13,7 +13,7 @@ import type { Template } from './template'
 export type ItemKind = 'numeric' | 'grila' | 'adevarat_fals' | 'completare'
 export type NotificationKind =
   | 'abonament_expira' | 'abonament_expirat' | 'reminder_plata' | 'eveniment_nou'
-  | 'fisa_noua' | 'rezultat_fisa' | 'absenta' | 'feedback_nou'
+  | 'fisa_noua' | 'rezultat_fisa' | 'absenta' | 'feedback_nou' | 'prezenta_restanta'
 export type NotificationStatus = 'in_asteptare' | 'trimis' | 'simulat' | 'esuat'
 
 type Uuid = string

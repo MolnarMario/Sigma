@@ -23,11 +23,13 @@ export default function Dashboard() {
         <Link className={linkStyle + ' text-sm'} to="/admin/abonamente">Toate abonamentele →</Link>
       </>} />
       {dashboard.error ? <ErrorBox message={dashboard.error} onRetry={dashboard.refetch} /> : !stats ? <Loading /> :
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard label="Elevi activi" value={stats.active_children} tone="success" />
           <StatCard label="Expiră curând" value={stats.expiring_soon} tone="warning" hint="Cel mult 2 ședințe sau 7 zile" />
           <StatCard label="Expirate" value={stats.expired} tone="danger" />
           <StatCard label="Neachitate" value={stats.unpaid} hint={<strong>{money(stats.unpaid_amount)} de încasat</strong>} />
+          <StatCard label="Ședințe restante" value={stats.uncovered_attendance} tone={stats.uncovered_attendance ? 'warning' : 'default'}
+            hint="Prezențe fără abonament activ" className="col-span-2 lg:col-span-1" />
         </div>}
       <div className="mt-6">
         {alerts.error ? <ErrorBox message={alerts.error} onRetry={alerts.refetch} /> : !alerts.data ? <Loading /> :
