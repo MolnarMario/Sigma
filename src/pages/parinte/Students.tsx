@@ -7,6 +7,7 @@ import { supabase } from '../../lib/supabase'
 import { useToast } from '../../lib/toast'
 import { downloadChildReport } from './export'
 import type { Attendance, Child, Feedback, Session, SubmissionView, SubscriptionView } from '../../lib/types'
+import { AttemptHistory } from '../../components/AttemptHistory'
 import { date, grades, linkStyle, remaining } from '../admin/admin'
 import { SheetLink } from './SheetLink'
 
@@ -107,8 +108,9 @@ function StudentDetails({ student }: { student: Student }) {
         <p className="my-1 text-sm">{s.due_at ? 'Termen: ' + new Date(s.due_at).toLocaleString('ro-RO') : 'Fără termen'}</p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="brand">{s.score != null ? 'Scor: ' + s.score + ' / ' + s.max_score : s.started_at ? 'În lucru' : 'Neîncepută'}</Badge>
-          {s.token && <SheetLink token={s.token} title={s.worksheet_title} childName={student.full_name} submitted={!!s.submitted_at} />}
+          {s.token && <SheetLink token={s.token} title={s.worksheet_title} childName={student.full_name} submitted={!!s.submitted_at && !s.allow_retry} />}
         </div>
+        <AttemptHistory sheet={s} />
       </div>}</Rows>
     </Card>
     <Card title="Prezențe">
