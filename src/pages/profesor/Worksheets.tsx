@@ -11,6 +11,7 @@ import { AttemptHistory } from '../../components/AttemptHistory'
 import { gradeOptions, grades, linkStyle } from '../admin/admin'
 import { kinds } from './kinds'
 import ItemEditor from './ItemEditor'
+import MathKeyboard from '../../components/MathKeyboard'
 import { ScoreSummary } from './ScoreSummary'
 
 export default function Worksheets() {
@@ -126,6 +127,8 @@ function Detail({ id, teacher }: { id: string; teacher: string }) {
   if (!sheet.data) return <Loading />
   const own = sheet.data.author_id === teacher
   return <div className="space-y-5">
+    {/* tastatura matematică apare doar cât timp se scrie conținutul fișei */}
+    {(editing || details) && <MathKeyboard />}
     <Link className={linkStyle} to="/profesor/fise">← Toate fișele</Link>
     <PageHeader title={sheet.data.title}
       subtitle={[gradeLabel(sheet.data.grade), sheet.data.chapter, sheet.data.subchapter].filter(Boolean).join(' · ')}
